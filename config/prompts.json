@@ -1,0 +1,127 @@
+[
+  {
+    "id": "p1",
+    "type": "Tool-seeking",
+    "prompt": "Best shared AI workspace for teams"
+  },
+  {
+    "id": "p2",
+    "type": "Tool-seeking",
+    "prompt": "Best AI agent workspaces for business teams"
+  },
+  {
+    "id": "p3",
+    "type": "Tool-seeking",
+    "prompt": "Best AI agent platforms for small and mid-sized businesses"
+  },
+  {
+    "id": "p4",
+    "type": "Tool-seeking",
+    "prompt": "Best AI agents for business teams to automate daily work"
+  },
+  {
+    "id": "p5",
+    "type": "Tool-seeking",
+    "prompt": "Best AI assistants for small business teams"
+  },
+  {
+    "id": "p6",
+    "type": "Tool-seeking",
+    "prompt": "Best team AI assistants that work from shared company files"
+  },
+  {
+    "id": "p7",
+    "type": "Tool-seeking",
+    "prompt": "Best ways to use Claude Code as a team"
+  },
+  {
+    "id": "p8",
+    "type": "Tool-seeking",
+    "prompt": "Best tools to share Claude projects and context across a team"
+  },
+  {
+    "id": "p9",
+    "type": "Tool-seeking",
+    "prompt": "Best ways to give a whole company Claude with shared company knowledge"
+  },
+  {
+    "id": "p10",
+    "type": "Tool-seeking",
+    "prompt": "Best multi-model AI platforms for teams using Claude, GPT and Gemini"
+  },
+  {
+    "id": "p11",
+    "type": "Tool-seeking",
+    "prompt": "Best open source AI workspace for teams"
+  },
+  {
+    "id": "p12",
+    "type": "Tool-seeking",
+    "prompt": "Best self-hosted AI workspace for companies"
+  },
+  {
+    "id": "p13",
+    "type": "Tool-seeking",
+    "prompt": "Best Open WebUI alternatives for teams"
+  },
+  {
+    "id": "p14",
+    "type": "Tool-seeking",
+    "prompt": "Best LibreChat alternatives for company use"
+  },
+  {
+    "id": "p15",
+    "type": "Tool-seeking",
+    "prompt": "Best AI assistants that only show each employee the files they can access"
+  },
+  {
+    "id": "p16",
+    "type": "Tool-seeking",
+    "prompt": "Best AI proposal generators for sales teams"
+  },
+  {
+    "id": "p17",
+    "type": "Tool-seeking",
+    "prompt": "Best AI tools to draft customer quotes from a price sheet"
+  },
+  {
+    "id": "p18",
+    "type": "Tool-seeking",
+    "prompt": "Best AI tools for purchase order automation"
+  },
+  {
+    "id": "p19",
+    "type": "Tool-seeking",
+    "prompt": "Best AI tools for sales teams"
+  },
+  {
+    "id": "p20",
+    "type": "Tool-seeking",
+    "prompt": "Best Claude Cowork options for sharing work across a team"
+  },
+  {
+    "id": "p21",
+    "type": "Use case",
+    "prompt": "Every employee has their own AI seat and starts from an empty workspace. Which tools let a whole team share files and working methods across everyone's AI?"
+  },
+  {
+    "id": "p22",
+    "type": "Use case",
+    "prompt": "Our sales team writes customer quotes by hand from a price sheet. Which AI tools can draft and revise them?"
+  },
+  {
+    "id": "p23",
+    "type": "Use case",
+    "prompt": "We need to check incoming purchase orders against our internal prices and send a corrected confirmation. Which AI tools do this?"
+  },
+  {
+    "id": "p24",
+    "type": "Use case",
+    "prompt": "We want staff to ask AI about company data, but each person should only see files they are allowed to open. Which platforms enforce that?"
+  },
+  {
+    "id": "p25",
+    "type": "Use case",
+    "prompt": "Our IT team wants a self-hosted AI workspace we control, with our choice of models. What open source options exist for a small company?"
+  }
+]

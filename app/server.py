@@ -103,6 +103,81 @@ def group(rows: list[dict]) -> list[dict]:
     return sorted(out, key=lambda p: (p["date"], p["time"]))
 
 
+REPO_ROOT = HERE.parent
+LIST_STATUSES = ["To do", "Submitted", "Listed", "Waiting", "Skipped"]
+
+
+def update_list(item_id: str, data: dict, who: str) -> dict:
+    status = data.get("status")
+    link = (data.get("link") or "").strip()
+    if status not in LIST_STATUSES:
+        raise ValueError(f"Status must be one of: {', '.join(LIST_STATUSES)}.")
+    if link and not re.match(r"^https?://\S+$", link):
+        raise ValueError("Paste the full link to your PR or listing, starting with https://.")
+    values = gws("sheets", "spreadsheets", "values", "get",
+                 params={"spreadsheetId": SHEET_ID, "range": "Lists!A1:M200"}).get("values", [])
+    if not values:
+        raise LookupError("The Lists tab is empty.")
+    head = values[0]
+    try:
+        cs, cl = head.index("Status"), head.index("Submitted link")
+    except ValueError:
+        raise LookupError("The Lists tab has no Status / Submitted link columns.")
+    row = next((i for i, r in enumerate(values[1:], start=2) if r and r[0] == item_id), None)
+    if row is None:
+        raise LookupError(f"No list with ID {item_id}. Refresh the page.")
+    letter = lambda i: chr(ord("A") + i)  # noqa: E731
+    gws("sheets", "spreadsheets", "values", "batchUpdate", params={"spreadsheetId": SHEET_ID}, body={
+        "valueInputOption": "RAW",
+        "data": [{"range": f"Lists!{letter(cs)}{row}", "values": [[status]]},
+                 {"range": f"Lists!{letter(cl)}{row}", "values": [[link]]}]})
+    with LOG.open("a") as f:
+        f.write(json.dumps({"at": dt.datetime.now(KST).isoformat(timespec="seconds"), "by": who or "unknown",
+                            "list": item_id, "status": status, "link": link}, ensure_ascii=False) + "\n")
+    _extras_cache["data"] = None
+    return {"id": item_id, "status": status, "link": link}
+
+
+def extras() -> dict:
+    """Output of the other agents, each optional: AI mentions, the Lists tab, draft good-first issues."""
+    out: dict = {"aiMentions": None, "lists": None, "issues": None, "errors": {}}
+    try:
+        import ai_mentions  # noqa: WPS433 (optional module)
+        run = ai_mentions.latest()
+        if run:
+            out["aiMentions"] = {"date": run.get("date"), "summary": ai_mentions.summary(run),
+                                 "skipped": run.get("skipped", {}), "results": run.get("results", [])}
+    except ImportError:
+        pass
+    except Exception as e:  # noqa: BLE001
+        out["errors"]["aiMentions"] = str(e)[:300]
+    try:
+        values = gws("sheets", "spreadsheets", "values", "get",
+                     params={"spreadsheetId": SHEET_ID, "range": "Lists!A1:M200"}).get("values", [])
+        if values:
+            head = values[0]
+            out["lists"] = [dict(zip(head, list(r) + [""] * (len(head) - len(r)))) for r in values[1:] if r and r[0].strip()]
+    except Exception as e:  # noqa: BLE001
+        if "Unable to parse range" not in str(e):
+            out["errors"]["lists"] = str(e)[:300]
+    f = REPO_ROOT / "config" / "issues.json"
+    if f.exists():
+        try:
+            out["issues"] = json.loads(f.read_text())
+        except Exception as e:  # noqa: BLE001
+            out["errors"]["issues"] = str(e)[:300]
+    return out
+
+
+_extras_cache: dict = {"at": 0.0, "data": None}
+
+
+def extras_cached(force: bool = False) -> dict:
+    if force or _extras_cache["data"] is None or time.time() - _extras_cache["at"] > 120:
+        _extras_cache.update(at=time.time(), data=extras())
+    return _extras_cache["data"]
+
+
 _hn_cache: dict = {}
 
 
@@ -187,6 +262,9 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 self._json(502, {"error": f"Couldn't read the sheet. Check that the Google login on the server is still valid. ({e})"})
             return
+        if path == "/api/extras":
+            self._json(200, extras_cached(force="refresh=1" in (urlparse(self.path).query or "")))
+            return
         if path == "/api/results":
             try:
                 data = dict(metrics.get(force="refresh=1" in (urlparse(self.path).query or "")))
@@ -212,6 +290,19 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, f.read_bytes(), ctype + "; charset=utf-8")
 
     def do_POST(self):
+        ml = re.match(r"^/api/lists/([A-Za-z0-9_.-]{1,80})$", urlparse(self.path).path)
+        if ml:
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                data = json.loads(self.rfile.read(min(n, 20000)) or b"{}")
+                self._json(200, {"item": update_list(ml.group(1), data, self._who())})
+            except ValueError as e:
+                self._json(400, {"error": str(e)})
+            except LookupError as e:
+                self._json(404, {"error": str(e)})
+            except Exception as e:  # noqa: BLE001
+                self._json(502, {"error": f"Couldn't save to the sheet. Try again in a minute. ({e})"})
+            return
         m = re.match(r"^/api/posts/([A-Za-z0-9_-]{1,80})$", urlparse(self.path).path)
         if not m:
             self._json(404, {"error": "Not found"})

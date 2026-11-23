@@ -265,3 +265,11 @@ details.part > summary .len { font-size: 12px; color: var(--text-3); font-varian
 .pc.is-done { border-color: var(--green-line); }
 .pc.is-done .pc-done { background: var(--green-bg); }
 .pc.is-skipped { opacity: .7; }
+
+.kv { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 8px 16px; }
+.kv .k { color: var(--text-2); }
+.kv .v { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .kv .v { margin-bottom: 8px; } }
+
+.srow.rrow { grid-template-columns: 96px minmax(0, 1.6fr) minmax(0, .6fr) auto; }
+.srow.rrow .t { white-space: nowrap; }

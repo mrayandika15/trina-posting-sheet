@@ -1,0 +1,1041 @@
+{
+  "researched": "2026-11-23",
+  "items": [
+    {
+      "id": "addaidirectory.com",
+      "type": "AI directory",
+      "name": "Add AI Directory",
+      "link": "https://www.addaidirectory.com",
+      "where_to_submit": "https://www.addaidirectory.com/submit-ai-agent",
+      "why": "Lists AI agents. trina-ax runs Claude Code and Codex agents with skills, MCP and schedules.",
+      "agency": "Yes: Ready to submit",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "Listing is free. The directory accepts any \"AI tool that acts autonomously on a user's behalf\". Trina AX runs scheduled tasks and drives an in-app browser, so it qualifies. The page asks for the submitter's \"relationship to the product\", so say we build it. Submit by email and attach the logo yourself.",
+        "source_url": "https://www.addaidirectory.com/submit-ai-agent",
+        "wait_until": "",
+        "where_to_submit": "Email info@addaidirectory.com, subject \"AI Agent Submission: Trina AX\" (the Submit button on https://www.addaidirectory.com/submit-ai-agent opens a prefilled email). Attach a square logo, 200x200 px or larger, PNG or SVG.",
+        "submission": {
+          "kind": "email",
+          "title": "Trina AX",
+          "entry": "",
+          "section": "",
+          "target_file": "",
+          "tagline": "Open-source team server that runs Claude Code and Codex on shared files, skills and tools",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. It can repeat tasks on a schedule, open websites in the desktop app and fill in forms while you watch, and answer in Slack. Apps run on Mac, Windows, Linux, iPhone, Android and in a browser.",
+          "extra": "Subject: AI Agent Submission: Trina AX\nAgent name: Trina AX\nOfficial website: https://ax.trina.app\nPrimary category: Agent Tools\nKey features: shared team files and skills (SKILL.md); per-person file permission checks; scheduled tasks; in-app browser that reads, clicks and fills in forms; Slack (DM or channel); MCP servers and apps (Notion, Linear, Figma, Higgsfield, any MCP server by address); token limits per person, group or team; every change is kept and can be restored\nUse cases: give a new hire's AI the team's files and skills on day one; run recurring team tasks on a schedule; ask the team AI in Slack or a side chat; let each person's AI open only the files that person may open\nPricing model: Freemium. Self-hosting is free (AGPL-3.0) with no seat limit. Trina hosting has a 14-day free trial, then monthly plans of $50, $100 or $200.\nVerified starting price: $0 (self-host); $50/month (Trina hosting)\nAvailability: Available now. Latest release v0.5.15 (2026-11-18).\nDocumentation: https://github.com/trina-app/trina-ax/blob/HEAD/docs/README.md\nPricing link: https://ax.trina.app/pricing\nPrivacy link: [fill in the real URL]\nTerms link: [fill in the real URL]\nRepository: https://github.com/trina-app/trina-ax\nLicense: AGPL-3.0\nKnown limitations: Self-hosting is not offline. Requests go to the AI provider you connect (Claude or OpenAI API key, or a plan whose terms allow it), and AI usage is billed by that account. Linux self-hosting needs Debian 12/13 or Ubuntu 24.04, 4 GB RAM and 20 GB disk. Linux servers run no OCR. No security certification.\nAccess/regional requirements: none stated. You need your own authorized Claude or OpenAI account.\nSubmitter name: [your name]\nWork email: [your work email]\nRelationship to the product: I'm on the team that builds Trina AX. Disclosure: it was built with heavy use of AI coding agents (6,885 of 8,948 commits are co-authored by Claude).",
+          "notes": "Before you send: (1) Attach a square logo, 200x200 px or larger, PNG or SVG. (2) Fill in the privacy and terms URLs from ax.trina.app. I did not check them, so don't guess. (3) Fill in your name and work email. The page says: \"Do not send passwords, API keys, private customer data, or other confidential information.\" Hero image (1200x400) is optional and must be an official screenshot. The tagline is now 89 characters."
+        }
+      }
+    },
+    {
+      "type": "AI directory",
+      "name": "AI Agents Directory",
+      "link": "https://aiagentsdirectory.com/submit-agent",
+      "where_to_submit": "Submit Agent form. Suggested categories: Open Source (/agents/open-source) and Coding Agents",
+      "why": "Third-party sources say listing is free, with optional sponsor tiers (I couldn't confirm this on the site). It has open-source and coding-agent categories.",
+      "id": "aiagentsdirectory.com",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "Free listing is \"$0/forever\" with a \"Permanent listing after badge verification\" and it requires \"AAD badge placement with backlink\" (one category, no-follow link back). Paid tiers ($19 Fast Track and up) only skip review or the badge. Nothing on the pages bans open-source, AI-built or self-hosted projects, so we can list today if someone agrees to put their badge on ax.trina.app or the README.",
+        "source_url": "https://aiagentsdirectory.com/sponsor",
+        "wait_until": "",
+        "where_to_submit": "https://aiagentsdirectory.com/submit-agent (choose the Free tier; place the AAD badge with backlink first, then submit)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Open-source, self-hosted AI workspace for teams, running Claude Code and Codex underneath",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, a browser UI, Slack, and MCP server connections.",
+          "extra": "Website: https://ax.trina.app\nCategory: AI Agents Platform (alternative: Productivity)\nOpen source: Yes\nPricing: Freemium. Self-host is free with no seat limit. Trina hosting has a 14-day free trial, then $50, $100 or $200 per month\nPricing page: https://ax.trina.app/pricing\nLicense: AGPL-3.0\nRepository: https://github.com/trina-app/trina-ax\nDeployment: Self-hosted (Linux, Docker, office Mac) or cloud-hosted\nPlatforms: Web, Mac, Windows, Linux, iPhone, Android, Slack\nTags: self-hosted, team collaboration, Claude Code, Codex, MCP, agent skills, AI workspace\nDiscord: https://discord.gg/zUVfSR8MVk\nListing tier: Free (badge + backlink)",
+          "notes": "I couldn't read the submit form because the page builds itself in the browser, so the field names above are guesses. Match each value to the real field. The /sponsor page confirms the tiers: Free $0 (needs the AAD badge with a backlink, one category, no-follow link); Fast Track $19 (\"Skip review & badge requirement\"); Starter $49; Growth $99 (list price $149); Ecosystem Partner $499 (list price $999). Before you submit, ask the owner whether we can add their badge to ax.trina.app or the README. If not, the choice is to pay $19 or skip this directory. Category: free listings get one category. The directory's list includes 'AI Agents Platform', 'Productivity', 'Coding Agent' and 'Coding Assistant'. Don't use Coding Agent, because Trina AX isn't a CLI coding agent; it's a team workspace that runs Claude Code and Codex. 'Open Source' (/agents/open-source, described as 'Open source AI agents you can self-host, audit, and customize') looks like a filter or tag, so mark it open source if the form asks. Neither page asks about affiliation or AI use. If the form has a free-text field, adding 'Disclosure: I'm on the team that builds Trina AX.' is fine. Don't describe it as sharing one personal Claude subscription."
+        }
+      }
+    },
+    {
+      "id": "aihuntlist.com",
+      "type": "AI directory",
+      "name": "AIHuntList",
+      "link": "https://aihuntlist.com",
+      "where_to_submit": "https://aihuntlist.com/submission/new",
+      "why": "AI tool directory that lists agent tools and gives trina-ax another search entry point.",
+      "agency": "Yes: Needs one fact",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "AIHuntList's pricing page says: \"An AIHuntList badge or text link is required for free submissions\". Before you submit, put an AIHuntList badge or text link on ax.trina.app (or in the README). The other option is a paid plan, where \"adding a backlink to our site is completely optional\". The only content ban is \"explicit adult content, nudity, deepfakes, illegal material, or gambling\", and Trina AX is none of those.",
+        "source_url": "https://aihuntlist.com/pricing",
+        "wait_until": "",
+        "where_to_submit": "https://aihuntlist.com/submission/new (you need an account; sign in with email, Google or GitHub)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "entry": "",
+          "section": "",
+          "target_file": "",
+          "tagline": "Open-source server that gives your whole team one AI with shared files, skills and per-person access",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, and sets token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, a browser UI, Slack, and app and MCP server connections such as Notion, Linear and Figma.",
+          "extra": "Website: https://ax.trina.app\nCategory: Productivity > AI Team Collaboration (second choice: Code&IT > AI Developer Tools)\nPricing: Freemium (self-host free under AGPL-3.0 with no seat limit; Trina hosting has a 14-day free trial, then $50, $100 or $200 per month)\nPricing page: https://ax.trina.app/pricing\nLicense: AGPL-3.0 (open source)\nRepo: https://github.com/trina-app/trina-ax\nTags: self-hosted, team collaboration, claude code, codex, mcp, agent skills, ai workspace\nPlatforms: Mac, Windows, Linux, iPhone, Android, browser, Slack\nBacklink (required for free plan): put an AIHuntList badge or text link on https://ax.trina.app and give that page URL",
+          "notes": "I couldn't see the submission form because /submission/new is a login page, so the field names above are a guess. Sign in and match the fields to what the form actually asks for. The free plan needs the badge or text link already live before review (the pricing page says \"to verify submission eligibility\"), so ask whoever owns ax.trina.app to add it first. Free review takes about 72 hours to 1 week. Fastpass, which needs no link, shows two prices, $6.9 and $29.9, so check the real price before paying. The category names come from https://aihuntlist.com/tool/categories. I found no rule about AI-built projects or disclosing affiliation, so the description doesn't include that disclosure. If the form has a field for it, write: \"Disclosure: I'm on the team that builds Trina AX. 6,885 of 8,948 commits are co-authored by Claude.\""
+        }
+      }
+    },
+    {
+      "id": "altern.ai",
+      "type": "AI directory",
+      "name": "Altern",
+      "link": "https://altern.ai",
+      "where_to_submit": "https://altern.ai/maker/submit/start",
+      "why": "Directory of AI tool alternatives. trina-ax can be listed as an alternative to hosted team AI workspaces.",
+      "agency": "Yes: Ready to submit",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "The free plan is \"Listed in the directory · Standard review time\". A person reviews every submission (\"No plan guarantees approval\"), and \"Most submissions are reviewed within a few days\". The paid Base plan is the one sold as \"No badge required\", so the free listing expects the Altern badge on our website (the agency saw the same on 20 Nov). Before submitting, confirm that someone can add the badge to ax.trina.app. Choose the Free plan, not a paid one.",
+        "source_url": "https://altern.ai/submit",
+        "wait_until": "",
+        "where_to_submit": "https://altern.ai/maker/submit/start (sign in with GitHub or Google first, then choose the Free plan)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "entry": "",
+          "section": "",
+          "target_file": "",
+          "tagline": "Open-source, self-hosted AI workspace for teams, running Claude Code or Codex",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file the AI opens is checked as the person who asked. The team connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. Apps run on Mac, Windows, Linux, iPhone, Android and the browser, and people can also ask Trina in Slack.",
+          "extra": "Website: https://ax.trina.app\nRepo URL: https://github.com/trina-app/trina-ax\nLicense: AGPL-3.0\nPricing: Freemium (self-host free with no seat limit; Trina hosting has a 14-day free trial, then $50, $100 or $200 per month)\nPricing page: https://ax.trina.app/pricing\nCategory: AI workspace / team collaboration\nTags: ai-workspace, claude-code, codex, mcp, self-hosted, team-collaboration, agent-skills\nAlternatives to: Open WebUI, LibreChat, Onyx, Glean, ChatGPT Business, Claude Team plan\nPlatforms: Mac, Windows, Linux, iPhone, Android, Web\nPlan: Free",
+          "notes": "Plan: Free. Don't pick Base ($24), Growth ($39) or Pro ($99). The agency also quoted $29 and $49, and the page said a discount was applied, so prices vary. Badge: the free listing expects the Altern badge on our site. After approval, put the snippet the agency gave us on ax.trina.app (for example in the footer): <a href=\"https://altern.ai/ai/trina-ax\" target=\"_blank\" rel=\"noopener\"><img src=\"https://data.altern.ai/alternbadge.png\" alt=\"Featured on Altern\" width=\"200\" height=\"43\"></a>. Check that the slug /ai/trina-ax matches the slug Altern actually gives us. The public submit page does not show the badge rule word for word; it only says Base is \"No badge required\". Check the wording inside the signed-in form. Altern does not ask about affiliation or AI use, so there is no disclosure line. If the form has a field for it, add: \"Disclosure: I'm on the team that builds Trina AX.\" and \"6,885 of 8,948 commits are co-authored by Claude.\" If the form wants a full submission with screenshots, use the README screenshots."
+        }
+      }
+    },
+    {
+      "id": "submitaitools.org",
+      "type": "AI directory",
+      "name": "Submit AI Tools",
+      "link": "https://submitaitools.org",
+      "where_to_submit": "https://submitaitools.org/submit-your-ai-tool/",
+      "why": "Free AI tool listing that reaches people searching for AI workspaces.",
+      "agency": "Yes: Ready to submit",
+      "research": {
+        "decision": "ready",
+        "verified": false,
+        "rule": "The free listing reportedly requires the Submit AI Tools badge on the ax.trina.app home page or footer. Only the agency's 20 Nov note says this. I couldn't read the form, which sits behind a click-the-colour check. Submit only after someone on the team agrees to put the badge on the site and it is live. The help page says entries must avoid \"unsupported claims\" and \"misleading metadata\".",
+        "source_url": "https://submitaitools.org/help/",
+        "wait_until": "",
+        "where_to_submit": "https://submitaitools.org/submit-your-ai-tool/ (pass the colour check first; the form is behind it)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Open-source, self-hosted AI workspace that gives your whole team Claude Code or Codex",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file the AI opens is checked as the person who asked. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, a browser UI, Slack, and app and MCP server connections such as Notion, Linear and Figma.",
+          "extra": "Website URL: https://ax.trina.app\nCategory: AI workspace / Team collaboration / Productivity (pick the closest one the form offers)\nPricing: Freemium. Self-host free (AGPL-3.0, no seat limit). Trina hosting has a 14-day free trial, then $50, $100 or $200 per month.\nPricing page: https://ax.trina.app/pricing\nLicense: AGPL-3.0\nRepo URL: https://github.com/trina-app/trina-ax\nTags: ai-workspace, claude-code, codex, mcp, self-hosted, team-collaboration, agent-skills\nPlatforms: Mac, Windows, Linux, iPhone, Android, Web\nDiscord: https://discord.gg/zUVfSR8MVk\nContact email: use an official trina.app address (the help page asks for an official company or product email when possible)",
+          "notes": "What I could and couldn't read:\n- The submit page (https://submitaitools.org/submit-your-ai-tool/) and the promote page are behind a click-the-colour check, so I couldn't read the form fields or rules.\n- The help page asks for the website URL, product name, a short description, categories and pricing. It does not mention a badge or backlink rule.\n- The home page says \"Add it for free\". Featured spots are paid ads.\n- The badge rule comes only from the agency's 20 Nov note. Check it on the form by hand.\n\nBefore submitting:\n1. Get the team to agree to add this to the ax.trina.app footer, and make sure it is live: <a href=\"https://submitaitools.org/ax-trina-app/\" target=\"_blank\"><img src=\"https://submitaitools.org/static_submitaitools/images/submitaitools.png\" alt=\"ax.trina.app\" style=\"border-radius:10px;width:200px;height:60px\"></a>\n2. If the form offers a paid option that skips the badge, don't pay without approval.\n3. If the form has a field for AI use or affiliation, enter: \"Disclosure: I'm on the team that builds Trina AX. 6,885 of 8,948 commits are co-authored by Claude.\"\n4. Search the directory for an existing Trina AX listing first, so you don't submit it twice.\n5. Don't claim it works offline, and don't describe it as one personal Claude subscription shared by a team."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "0xWelt/Awesome-Vibe-Coding",
+      "link": "https://github.com/0xWelt/Awesome-Vibe-Coding",
+      "where_to_submit": "PR that adds one markdown file with name and link frontmatter under contents/. Suggested category: 'Agent Orchestration' (Agent Services)",
+      "why": "590 commits and 155 forks, with an easy one-file-per-product way to add entries. It has categories for Agent Orchestration and Inbox and Collaboration.",
+      "id": "gh/0xwelt/awesome-vibe-coding",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "The README sets no rules on stars, project age, AI-built projects or self-promotion. It sorts entries by type: \"Terminal Products are the five sections a person opens\", and \"Agent services are the tools and platforms those products call.\" Trina AX is a workspace that people open, not a tool an agent calls, so it belongs in Personal Agents. The suggested Agent Orchestration folder is the wrong place for it. Add it as one new file, and use only the tags the README defines.",
+        "source_url": "https://raw.githubusercontent.com/0xWelt/Awesome-Vibe-Coding/HEAD/README.md",
+        "wait_until": "",
+        "where_to_submit": "Open a pull request on https://github.com/0xWelt/Awesome-Vibe-Coding that adds one new file: contents/products/personal-agents/trina-ax.md. The repo has no PR template and no CONTRIBUTING.md (both returned 404).",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX to Personal Agents",
+          "target_file": "contents/products/personal-agents/trina-ax.md",
+          "section": "Personal Agents (contents/products/personal-agents/)",
+          "entry": "---\nname: Trina AX\nlink: https://ax.trina.app\ntags: [desktop, web, mobile, self-hosted, cloud, skills, routines, connectors]\n---\n\nTrina AX is an open-source (AGPL-3.0) server that one person sets up for the whole team. It runs Claude Code and Codex underneath, and everyone's AI starts from the team's shared files, skills and tools. Every file the AI opens is checked as the person who asked, so finance files stay with finance.\n\nThe owner connects a Claude or OpenAI API key, or a plan whose terms allow it, and sets token limits per person, group or team. People use it in a browser, in apps for Mac, Windows, Linux, iPhone and Android, or by asking Trina in a Slack DM or channel. Teams can share skills (`SKILL.md`), schedule tasks, and connect apps such as Notion, Linear and Figma, or any MCP server by its address.\n\nSelf-hosting is free with no seat limit (Linux, Docker or an office Mac). Trina hosting has a 14-day free trial, then monthly plans. Self-hosting is not offline: each request goes to the AI provider you connect. Source: https://github.com/trina-app/trina-ax",
+          "tagline": "",
+          "body": "Adds Trina AX as one new file in `contents/products/personal-agents/`.\n\nTrina AX is a self-hosted team workspace that people open in a browser, the desktop and mobile apps, or Slack. It runs Claude Code and Codex underneath, so I filed it under Terminal Products → Personal Agents, not Agent Services. It isn't an MCP server or a CLI coding agent.\n\n- Link: https://ax.trina.app (canonical, no tracking parameters)\n- Repo: https://github.com/trina-app/trina-ax (AGPL-3.0)\n- Tags: desktop, web, mobile (official apps); self-hosted (free self-host) and cloud (paid Trina hosting); skills (SKILL.md team skills), routines (scheduled tasks), connectors (apps and MCP servers)\n- No `image` field, because I didn't want to guess at a preview URL.\n\nDisclosure: I'm on the team that builds Trina AX. The project is built with heavy use of AI coding agents: 6,885 of its 8,948 commits are co-authored by Claude.",
+          "extra": "",
+          "notes": "The repo uses one file per product, so alphabetical order doesn't matter. The filename is lowercase-kebab like the other files (trina-ax.md). Tags use the inline YAML style from openclaw.md. I didn't add `remote`, because the README defines it as controlling work on a connected computer, and I didn't add `computer-use`, because the README doesn't define it. Before submitting, open https://github.com/0xWelt/Awesome-Vibe-Coding/pulls and check two things: that no Trina AX entry is already there, and that recent merged PRs use a title style like 'Add X to Personal Agents'. Optional: add an `image` line only if it is the absolute https URL of the official preview image (og:image) on https://ax.trina.app."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "1shiharat/awesome-agent-clients",
+      "link": "https://github.com/1shiharat/awesome-agent-clients",
+      "where_to_submit": "PR following the README's Contributing section and CONTRIBUTING.md. Suggested section: 'Web & self-hosted dashboards' (or 'Desktop & multi-platform clients')",
+      "why": "This list is about clients and orchestrators that run Claude Code and Codex on desktop, web, mobile and cloud, which is exactly what Trina is. Its rule holds back tools under about 100 stars unless they are new and active. Trina has 216 stars and daily commits, so it qualifies. The list itself is small (17 stars).",
+      "id": "gh/1shiharat/awesome-agent-clients",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "CONTRIBUTING.md says projects with \"fewer than ~100 GitHub stars are usually held back until they gain some traction\". Tools must also wrap or manage outside coding agents and have commits in the last 90 days. Trina AX has 216 stars, commits every day and runs Claude Code and Codex underneath, so it meets every rule. The list has no rule against AI-built projects or self-promotion.",
+        "source_url": "https://raw.githubusercontent.com/1shiharat/awesome-agent-clients/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "Open a pull request on https://github.com/1shiharat/awesome-agent-clients that edits README.md and adds one tool. You can also suggest the tool through the repo's issue template, but a PR is the main route.",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX to Web & self-hosted dashboards",
+          "target_file": "README.md",
+          "section": "Web & self-hosted dashboards",
+          "entry": "- [Trina AX](https://ax.trina.app) [![★](https://img.shields.io/github/stars/trina-app/trina-ax?style=flat-square&label=%E2%98%85&color=2ea043)](https://github.com/trina-app/trina-ax/stargazers) 🔓 — Self-hosted team server that runs Claude Code and Codex on the team's shared files and skills, checks every file the AI opens as the person who asked, and works from Slack, a browser, and desktop and mobile apps. `AGPL-3.0` `Web/self-host/mac/Win/Linux/iOS/Android` `MCP` `Claude Code/Codex`",
+          "tagline": "",
+          "body": "## What does this PR do?\n\nAdds Trina AX under \"Web & self-hosted dashboards\".\n\nDisclosure: I'm on the team that builds Trina AX. The project is built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude.\n\n## Checklist for adding a tool\n\n- [x] It is a client or orchestrator for coding agents, not the agent itself or generic infrastructure. It is a self-hosted team server that runs Claude Code and Codex as its engine.\n- [x] It is real and reachable through an official site (https://ax.trina.app) and a public repo (https://github.com/trina-app/trina-ax).\n- [x] It is not a duplicate, fork or mirror of a listed tool.\n- [x] It is placed in the single most appropriate section and uses the standard entry format, sorted by star count.\n- [x] It has a one-sentence, neutral description with no marketing language.\n- [x] It has the metadata tags used by nearby entries: license (AGPL-3.0), platforms (Web/self-host/mac/Win/Linux/iOS/Android), MCP and agents (Claude Code/Codex). What sets it apart: every file request from a person or their AI goes through a permission check on the server as that person, and team skills (SKILL.md) are shared with everyone.\n- [x] No new section added, so the Contents table needs no change.\n\nProject status: 216 stars, 4 contributors, commits daily. First public release was v0.2.2 on 2026-10-28 and the latest is v0.5.15 on 2026-11-18. Self-hosting is free. Paid hosting is also offered.\n\n## Sources\n\n- Repo and README: https://github.com/trina-app/trina-ax\n- Website: https://ax.trina.app\n- Releases: https://github.com/trina-app/trina-ax/releases/latest\n- How it works (Claude Code / Codex engine, permission check): https://github.com/trina-app/trina-ax/blob/main/docs/security-and-permissions.md",
+          "extra": "",
+          "notes": "Sections are sorted by star count, highest first, so place the line by stars (about 216), not by name. Commonly (1,412 stars) and AgentRQ (1,195 stars) are well above that, so the entry belongs lower in the section. Check the live badges and put it between the entries just above and below 216 stars. Each entry is one line: name link, then the shields.io star badge, then 🔓, an em dash, the description and backtick tags, matching the Commonly and AgentRQ entries. Before sending, open the README on GitHub and check that the security-and-permissions.md link works (the branch may not be 'main'). 'Desktop & multi-platform clients' could also fit, but the PR template asks for one section only. 'Web & self-hosted dashboards' is the closest match because it already lists similar team-workspace servers (Commonly, Multica, Paperclip)."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "eltociear/awesome-AI-driven-development",
+      "link": "https://github.com/eltociear/awesome-AI-driven-development",
+      "where_to_submit": "PR per CONTRIBUTING.md and add it to 'Multi-Agent & Orchestration' (or 'Code Review & Collaboration')",
+      "why": "580 stars and 600+ commits, listing 609 tools. It is broad and takes many PRs. It has an orchestration section and a collaboration section, and both fit a team server for coding agents.",
+      "id": "gh/eltociear/awesome-ai-driven-development",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "CONTRIBUTING.md has four requirements: the tool must relate to AI-driven development, links must work, the description must be short and factual with no marketing language, and the tool must not already be listed. It sets no star minimum, no age minimum, no ban on self-promotion and no ban on AI-built projects. Trina AX runs Claude Code and Codex for a team, so it meets these rules today. The entry goes in both README.md and README_JA.md, and the tool count goes from 609 to 610.",
+        "source_url": "https://raw.githubusercontent.com/eltociear/awesome-AI-driven-development/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "Pull request to https://github.com/eltociear/awesome-AI-driven-development. Fork, create a branch, edit README.md and README_JA.md, then open the PR using .github/pull_request_template.md.",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX to Multi-Agent & Orchestration",
+          "target_file": "README.md (and README_JA.md, same section)",
+          "section": "Multi-Agent & Orchestration",
+          "entry": "- [Trina AX](https://github.com/trina-app/trina-ax) - Self-hosted team server that runs Claude Code and Codex, with shared team files and skills and a per-person permission check on every file the AI opens",
+          "tagline": "",
+          "body": "## Summary\nAdds Trina AX, an open-source (AGPL-3.0) self-hosted team server that runs Claude Code and Codex underneath.\n\n## Changes\n- Added Trina AX to the Multi-Agent & Orchestration section in README.md and README_JA.md\n- Updated the total tool count from 609 to 610 in both files\n\n## Tool Overview\nOne person sets up Trina AX on a server for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills (SKILL.md) and connected tools (MCP servers, Slack). Every file the AI opens is checked as the person who asked. It has a browser UI plus desktop and mobile apps. Self-hosting is free with no seat limit. A paid hosted option also exists.\n\n## Checklist\n- [x] Added to both README.md and README_JA.md\n- [x] All links are valid and reachable\n- [x] The tool is related to AI-driven development\n\nDisclosure: I'm on the team that builds Trina AX. It was built with heavy use of AI coding agents: 6,885 of its 8,948 commits are co-authored by Claude.",
+          "extra": "Line for README_JA.md, same section: - [Trina AX](https://github.com/trina-app/trina-ax) - Claude Code と Codex を動かすセルフホスト型のチームサーバー。チームの共有ファイル・スキルを使い、AI が開くファイルはすべて依頼した本人の権限で確認される\nIntro line in both files: change \"609 tools\" to \"610 tools\".",
+          "notes": "The section is not in alphabetical order (it starts with Stoneforge, Factory, Factory Floor, autogen …), so add the line at the end of the Multi-Agent & Orchestration section. Entries use '- [Name](URL) - Description'. Some descriptions end with a period and some don't, so either is fine. Before submitting, search the README for 'trina' to make sure it isn't already listed. Code Review & Collaboration is mostly PR-review bots, so Multi-Agent & Orchestration is the better fit. CONTRIBUTING lets you edit only README.md and leave the Japanese file to the maintainers, but a Japanese line is provided in case you want to add both. The disclosure isn't required, but it's included to be open about who is submitting. As of 2026-11-23 the tool count read 609. If it has changed, add 1 to whatever it says then."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "jqueryscript/awesome-claude-code",
+      "link": "https://github.com/jqueryscript/awesome-claude-code",
+      "where_to_submit": "PR following the README's 'Contribution Guidelines' section. Suggested section: 'Clients & GUIs' (or 'Agents & Orchestration')",
+      "why": "555 stars, changelog updated in 2026. It already lists self-hosted interfaces like paseo that run Claude Code and Codex from desktop or mobile.",
+      "id": "gh/jqueryscript/awesome-claude-code",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "The README's \"Contribution Guidelines\" section only says \"Under Construction\". There is no CONTRIBUTING.md and no PR template, so there is no star minimum, age minimum, AI ban or self-promotion rule. Clients & GUIs already lists projects with as few as 51 stars, so Trina AX at 216 fits. Entries are sorted by star count, from most to least.",
+        "source_url": "https://raw.githubusercontent.com/jqueryscript/awesome-claude-code/HEAD/README.md",
+        "wait_until": "",
+        "where_to_submit": "Open a pull request on https://github.com/jqueryscript/awesome-claude-code that edits README.md, in the \"🖥️ Clients & GUIs\" section.",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX to Clients & GUIs",
+          "target_file": "README.md",
+          "section": "🖥️ Clients & GUIs",
+          "entry": "- [**trina-ax**](https://github.com/trina-app/trina-ax) - (216 ⭐) - Self-hosted team server that runs Claude Code and Codex, with shared files and skills, per-person file permissions, and desktop, mobile and browser apps.",
+          "tagline": "",
+          "body": "Adds Trina AX to Clients & GUIs. It is placed by star count, directly above claude-quest (202 ⭐).\n\nWhat it is: an open-source (AGPL-3.0) server that one person sets up for a team. It runs Claude Code and Codex underneath. Everyone's AI starts from the team's shared files, skills (SKILL.md) and MCP tools. Every file the AI opens is checked as the person who asked. There are apps for Mac, Windows, Linux, iPhone and Android, plus a browser UI and Slack. Self-hosting is free with no seat limit. Paid hosting is optional.\n\n- Repo: https://github.com/trina-app/trina-ax\n- Website: https://ax.trina.app\n\nDisclosure: I'm on the team that builds Trina AX. The project is built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude. The first public release (v0.2.2) was on 2026-10-28.",
+          "extra": "",
+          "notes": "Format copied from existing entries: `- [**name**](url) - (N ⭐) - Description.` The list says star counts are static, recorded when an entry is added. Entries are sorted by stars, highest first, so insert the line directly above `claude-quest` (202 ⭐). Check the star count on the day you submit and update both the number and the placement. I could not read the entry just above claude-quest, so check that it has more than 216 stars. 'Agents & Orchestration' (where paseo sits) is a possible second choice, but that section is mostly multi-agent orchestrators, so Clients & GUIs fits better. The list's changelog was last updated June 2026, so the PR may take a while to be reviewed."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "mikeroyal/Self-Hosting-Guide",
+      "link": "https://github.com/mikeroyal/Self-Hosting-Guide",
+      "where_to_submit": "PR per CONTRIBUTING.md and add it to the LLM/AI tools part of the guide",
+      "why": "Very large (23.6k stars) self-hosting resource whose description includes LLMs. It is an alternative to awesome-selfhosted, which is excluded. It's a big list, so it may have thresholds.",
+      "id": "gh/mikeroyal/self-hosting-guide",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "CONTRIBUTING.md has no star, age or AI-made limits. It asks for one resource per PR, the format \"[Resource Title](url link) — description.\", and \"Make sure you've personally used or benefited from the suggested resource.\" We use Trina AX ourselves, but we built it, so the PR body says so. Expect a long wait: maintainers merge in rare batches (the last ones were on Jun 27, 2025 and Feb 11, 2024), and about 49 PRs are open.",
+        "source_url": "https://raw.githubusercontent.com/mikeroyal/Self-Hosting-Guide/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "Pull request to https://github.com/mikeroyal/Self-Hosting-Guide that edits README.md, under the \"### LLMs\" heading",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX to LLMs section",
+          "target_file": "README.md",
+          "section": "### LLMs",
+          "entry": "[Trina AX](https://github.com/trina-app/trina-ax) is an open-source (AGPL-3.0), self-hosted team server that runs Claude Code and Codex, so everyone's AI starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked.",
+          "tagline": "",
+          "body": "Adds [Trina AX](https://github.com/trina-app/trina-ax) to the LLMs section. This is one resource in one PR, as CONTRIBUTING.md asks.\n\nWhat it is: an open-source (AGPL-3.0) server that one person sets up for the whole team. It runs Claude Code and Codex. Everyone's AI starts from the team's shared files, skills (SKILL.md) and MCP apps, and each file request is checked as the person who asked. You can self-host it for free with no seat limit on Linux (Debian 12/13 or Ubuntu 24.04), with Docker, or on an office Mac. There are apps for Mac, Windows, Linux, iPhone and Android, plus a browser UI and Slack.\n\nWhy it fits this guide: it is a self-hosted workspace for LLM tools. Self-hosting is not offline, though: requests still go to the AI provider (Anthropic or OpenAI) that the team connects with its own API key or a plan whose terms allow it.\n\nDisclosure: I'm on the team that builds Trina AX, and we use it every day. It is built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude. There is also an optional paid hosted version (14-day trial, then $50/$100/$200 per month). The self-hosted version is free.",
+          "extra": "",
+          "notes": "Entries in the LLMs section are not alphabetical, so add the line at the end of the section, after the Minima entry (Minima was merged in PR #315). Before pasting, open the raw README and copy how the nearby entries are laid out (bullet or no bullet, blank lines between entries) so the new line matches exactly. The list's own entries use the form \"[Name](url) is ...\" and not the em-dash form in CONTRIBUTING, so the entry follows what's actually in the list. Open WebUI, LibreChat and AnythingLLM are not listed, so there is no near-duplicate to check. Search the open PRs for \"Trina\" before opening yours. Maintenance is slow, so don't bump the PR."
+        }
+      }
+    },
+    {
+      "id": "gh/open-saas-directory/awesome-saas-directory",
+      "type": "Awesome list",
+      "name": "open-saas-directory/awesome-saas-directory",
+      "link": "https://github.com/open-saas-directory/awesome-saas-directory",
+      "where_to_submit": "https://opensaas.directory/projects/new",
+      "why": "Its AI and Automation section lists Open WebUI, LibreChat and AnythingLLM, the closest peers to trina-ax as a self-hosted team AI workspace.",
+      "agency": "Yes: Not eligible",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "Open SaaS Directory needs \"At least 50 GitHub stars\" (checked automatically), a real open-source licence (\"AGPL ... all fine\"), clear self-host steps and recent commits. trina-ax has 216 stars, AGPL-3.0, Docker and Linux install docs, and daily commits, so it meets every rule. The 20 Nov note that it was blocked at 2 stars is out of date. Submit on the site, not by PR. The README says \"Project entries are sourced from the Open SaaS Directory database\" and \"Direct edits to generated project entries may be overwritten by a later sync.\"",
+        "source_url": "https://opensaas.directory/guidelines",
+        "wait_until": "",
+        "where_to_submit": "https://opensaas.directory/projects/new (sign in on the site first)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "AI & Automation (AI Chat Assistants, next to Open WebUI, Lobe Chat and AnythingLLM)",
+          "entry": "",
+          "tagline": "Self-hosted AI workspace for teams, running Claude Code and Codex on your team's shared files",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team, so everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools. Every file the AI opens is checked as the person who asked, so finance files stay with finance. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, a browser UI, Slack, and MCP server support. It is for teams that want one shared AI workspace on their own server.",
+          "extra": "Repository: https://github.com/trina-app/trina-ax\nWebsite: https://ax.trina.app\nDocs: https://github.com/trina-app/trina-ax/blob/HEAD/docs/README.md\nLicense: AGPL-3.0\nLanguage / stack: TypeScript (Bun), Go\nCategory: AI & Automation\nAlternative to: ChatGPT Business, Claude Team plan, Glean\nPricing: Self-host free, no seat limit. Optional Trina hosting: 14-day free trial, then $50, $100 or $200 per month (https://ax.trina.app/pricing). AI usage is billed by the AI account you connect.\nDeployment: Docker (docker compose), or Linux (Debian 12/13 or Ubuntu 24.04, systemd with cgroup v2, amd64/arm64, 4 GB RAM, 20 GB disk), or an office Mac. Install guides: docs/INSTALL-DOCKER.md, docs/INSTALL-LINUX.en.md\nTags: self-hosted, ai-workspace, claude-code, codex, mcp, team-collaboration",
+          "notes": "The guidelines say they read the submit form's field list, but the fields did not load when fetched. Paste each 'Field: value' line from extra into the matching field. The guidelines treat 'hidden pricing' as misleading, so keep the paid hosting line in. They list 'Thin wrappers and reskins' as out of scope. If a reviewer asks, point to the server-side permission checks, team drive, apps and Slack as the product's own features. The guidelines have no rule about AI-written code and no affiliation-disclosure rule. If there is a free-text notes field, you can still add: 'Disclosure: I'm on the team that builds Trina AX. The project is built with heavy use of AI coding agents (6,885 of 8,948 commits are co-authored by Claude).' Do not open a PR to the GitHub list."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "punkpeye/awesome-mcp-clients",
+      "link": "https://github.com/punkpeye/awesome-mcp-clients",
+      "where_to_submit": "PR per CONTRIBUTING.md and add it to the Clients table as type 'Web app / Desktop, self-hosted'",
+      "why": "Big list (6.6k stars) of MCP clients. It already lists self-hosted multi-user web apps such as LibreChat, AnythingLLM and LobeHub. Trina supports MCP as a client. The exclusion list only covers the servers list, not this one.",
+      "id": "gh/punkpeye/awesome-mcp-clients",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "CONTRIBUTING.md asks for a PR that edits README.md in the existing format, keeps each category in alphabetical order and gives an accurate, short description. It sets no star minimum, no project-age minimum and no ban on AI-built projects or self-promotion, so Trina AX (which supports MCP as a client) meets every stated rule. The list is maintained but slow: the last merged PR was on Jun 7, 2026, so expect a wait.",
+        "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-mcp-clients/HEAD/CONTRIBUTING.md (rules); https://raw.githubusercontent.com/punkpeye/awesome-mcp-clients/HEAD/README.md (entry format)",
+        "wait_until": "",
+        "where_to_submit": "Fork https://github.com/punkpeye/awesome-mcp-clients, create a branch such as add-trina-ax, edit README.md and open a PR",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX - self-hosted team AI workspace with MCP client support",
+          "target_file": "README.md",
+          "section": "## Clients",
+          "entry": "### Trina AX\n\n<table>\n<tr><th align=\"left\">GitHub</th><td>https://github.com/trina-app/trina-ax</td></tr>\n<tr><th align=\"left\">Website</th><td>https://ax.trina.app</td></tr>\n<tr><th align=\"left\">License</th><td>AGPL-3.0</td></tr>\n<tr><th align=\"left\">Type</th><td>Web app, Desktop app, Mobile app, Self-hosted</td></tr>\n<tr><th align=\"left\">Platforms</th><td>Windows, macOS, Linux, iOS, Android, Web</td></tr>\n<tr><th align=\"left\">Pricing</th><td>Free (self-hosted), paid hosting</td></tr>\n<tr><th align=\"left\">Programming Languages</th><td>TypeScript</td></tr>\n</table>\n\nTrina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools.\n\nKey features:\n- Connect apps from a list (Notion, Linear, Figma and more) or any MCP server by its address; set up once by an admin for everyone, with one team sign-in or each person signing in as themselves\n- Every file the AI opens is checked as the person who asked\n- Team skills (`SKILL.md`), shared team drive, Slack, token limits per person, group or team\n- Apps for Mac, Windows, Linux, iPhone, Android, and a browser UI",
+          "tagline": "",
+          "body": "Adds Trina AX to the Clients section.\n\nTrina AX is an open-source (AGPL-3.0), self-hosted team workspace that runs Claude Code or Codex underneath and works as an MCP client: an admin can connect any MCP server by its address (or pick apps like Notion, Linear and Figma), and the tools show up in everyone's chats. It has a browser UI plus desktop and mobile apps. Self-hosting is free; paid hosting is also offered.\n\n- Entry follows the existing per-client format (heading + table + short description)\n- Placed in alphabetical order between Tome and Vercade, with a matching table-of-contents line\n- Links checked\n\nDisclosure: I'm on the team that builds Trina AX. The project is built with heavy use of AI coding agents (6,885 of 8,948 commits are co-authored by Claude).",
+          "extra": "Table of contents line (add under Clients, between \"- [Tome](#tome)\" and \"- [Vercade](#vercade)\"): - [Trina AX](#trina-ax)",
+          "notes": "Each client in this README is a block, not a single line: a `### Name` heading, a 7-row HTML table (GitHub, Website, License, Type, Platforms, Pricing, Programming Languages), then a description. Many entries also have screenshots; you can add one if you like (for example the Connected apps screenshot from the trina-ax README). Paste the block after the Tome entry and before `### Vercade`, and add the table-of-contents line from `extra`. The README is not strictly alphabetical, but CONTRIBUTING asks for alphabetical order. The Type value 'Web app, Desktop app, Mobile app, Self-hosted' is my wording; existing entries use free-form values like 'Web app, Desktop app' and 'Desktop, Docker, Cloud-hosted'. I listed only TypeScript as the language because that is what the project facts give; add Go if you want, since the README's demo needs Go. CONTRIBUTING does not ask you to disclose affiliation or AI use; the disclosure in the body is optional and shown here for honesty. The repo's last merged PR was Jun 7, 2026, so a review may take a while. The README also says the newest client list is at https://glama.ai/mcp/clients, which may be worth a separate submission."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "taskade/awesome-vibe-coding",
+      "link": "https://github.com/taskade/awesome-vibe-coding",
+      "where_to_submit": "One PR per tool. Suggested section: 'AI Agents & Autonomous Coding' (or 'Open Source Tools')",
+      "why": "Updated 2026-11-18. The rules ask for a live URL, a license, docs and a commit in the last 90 days, and Trina meets all of them (AGPL, ax.trina.app, daily commits).",
+      "id": "gh/taskade/awesome-vibe-coding",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "CONTRIBUTING.md says every entry needs a live URL, a license with a setup README, and activity in the last 90 days. It also requires one tool per PR, a one-sentence description with no marketing language, and no badges or emoji. Trina AX meets all of these: it has an AGPL-3.0 license, ax.trina.app is live, and it has daily commits. The list sets no minimum for stars or project age, and it does not ban AI-built projects or self-promotion. The PR would be closed if Trina were \"only a chat interface\", so the description says it runs Claude Code and Codex.",
+        "source_url": "https://raw.githubusercontent.com/taskade/awesome-vibe-coding/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "Fork https://github.com/taskade/awesome-vibe-coding, add one row to README.md at the bottom of the \"AI Agents & Autonomous Coding\" table, then open a pull request.",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX to AI Agents & Autonomous Coding",
+          "target_file": "README.md",
+          "section": "AI Agents & Autonomous Coding",
+          "entry": "| [Trina AX](https://github.com/trina-app/trina-ax) | Free (self-hosted) | Teams sharing Claude Code | Open-source (AGPL-3.0) team server that runs Claude Code and Codex for everyone from the team's shared files, skills and MCP apps, checking every file the AI opens as the person who asked. |",
+          "tagline": "",
+          "body": "## Summary\nAdds Trina AX, an open-source (AGPL-3.0) self-hosted team server. It runs Claude Code and Codex for a whole team, using shared files, skills (SKILL.md) and MCP apps, and checks each file request as the person who asked. It has apps for Mac, Windows, Linux, iPhone, Android and the browser, plus Slack. Self-hosting is free with no seat limit. Paid hosting is also available.\n\n## Type of Change\n- [x] New tool/resource\n- [ ] Update to existing entry\n- [ ] Fix broken link\n- [ ] Documentation improvement\n- [ ] Other\n\n## Checklist\n- [x] I have read the CONTRIBUTING guidelines\n- [x] My addition follows the list format (Tool, Pricing, Best For, Why It's Awesome)\n- [x] I have tested the links (https://github.com/trina-app/trina-ax, https://ax.trina.app)\n- [x] No promotional or marketing language; the description says what it does\n- [x] Added as one row at the bottom of the table, as CONTRIBUTING.md asks (the table is not alphabetical)\n\n## Additional Context\n- License: AGPL-3.0 (LICENSE file and setup docs in the repo: Linux, Docker, office Mac)\n- Recent activity: latest release v0.5.15 on 2026-11-18, with daily commits\n- Disclosure: I'm on the team that builds Trina AX. It was built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude.",
+          "extra": "",
+          "notes": "Put the row as the last line of the \"AI Agents & Autonomous Coding\" table, after the current last row (Buddy when this was checked). CONTRIBUTING.md says to add rows at the bottom. The PR should change only this one line. The list doesn't ask for a disclosure, but one is in the body anyway. Another place it could go is the \"Agent Orchestration\" subsection under \"CLI & Terminal Tools\", which uses the same four columns and lists similar Claude Code/Codex wrappers such as OmegaStar. If a maintainer asks to move it, the same row works there unchanged. Don't use \"Open Source Tools\": its second column is Language, not Pricing. Before opening the PR, check that the README hasn't changed the table format."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "webfuse-com/awesome-claude",
+      "link": "https://github.com/webfuse-com/awesome-claude",
+      "where_to_submit": "PR per contributing.md. Suggested section: 'Applications' (or 'Claude Code & Model Context Protocol (MCP)')",
+      "why": "A general Claude list with about 1.7k stars and 277 PRs. Its Applications section fits an app built on Claude Code. Commit dates weren't visible, so check that it's still active.",
+      "id": "gh/webfuse-com/awesome-claude",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "contributing.md says \"Projects must be open source and have a public repository\", \"should be actively maintained (regular commits within the last 12 months)\" and \"should demonstrate community engagement (reasonable stars/forks for their age)\". Trina AX is AGPL-3.0, has daily commits, and has 216 stars about 4 weeks after its first public release, so it meets these rules. The list asks for one PR per suggestion, with the new entry \"added to the bottom of the relevant category\".",
+        "source_url": "https://raw.githubusercontent.com/webfuse-com/awesome-claude/HEAD/contributing.md",
+        "wait_until": "",
+        "where_to_submit": "Pull request to https://github.com/webfuse-com/awesome-claude that edits README.md (the repo has no PR template)",
+        "submission": {
+          "kind": "pr",
+          "title": "Add Trina AX",
+          "target_file": "README.md",
+          "section": "## 💻 Applications > ### 🖥️ Desktop",
+          "entry": "- [Trina AX](https://github.com/trina-app/trina-ax#readme) - Open-source, self-hosted team server that runs Claude Code, with shared files and skills and per-person file permissions.",
+          "tagline": "",
+          "body": "Adds [Trina AX](https://github.com/trina-app/trina-ax) to Applications > Desktop.\n\nWhat it is: an open-source (AGPL-3.0) server that one person sets up for the whole team. It runs Claude Code (or Codex) underneath. Everyone's AI starts from the team's shared files, skills (SKILL.md) and tools. Every file the AI opens is checked as the person who asked. There are apps for Mac, Windows, Linux, iPhone and Android, plus a browser UI and Slack. Self-hosting is free; a paid hosted option also exists.\n\nWhy it belongs: it is a Claude Code application with desktop apps. It is not a single skill or an MCP server, so Applications looked like the closest fit. Happy to move it if you'd prefer another section.\n\nChecks against contributing.md:\n- Open source with a public repository (AGPL-3.0).\n- Actively maintained: daily commits; latest release v0.5.15 on 2026-11-18.\n- Community: 216 stars and 18 forks; first public release was 2026-10-28.\n- Under 1k stars, so no star count in the entry.\n- Added at the bottom of the category, in the `- [Project Name](link) - Description.` format.\n\nDisclosure: I'm on the team that builds Trina AX. It was built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude.",
+          "extra": "",
+          "notes": "Paste the entry as the last line under '### 🖥️ Desktop', after the 'Claude Desktop Debian' entry. The list adds new entries at the bottom, not in alphabetical order. contributing.md asks for the ' - ' separator. One fetched line (Product page) uses ' - ', but the tool's paraphrase showed ':' for other entries, so check the separator on the existing Desktop lines and match it. Existing GitHub links end in '#readme', so the entry does too. The Applications section only has a Desktop subsection, and Trina AX is mainly a team server, so the maintainer might ask to move it; '🤖 Claude Code' is the alternative. Last maintainer commit was 2026-09-30, and the last visible outside PR merge was in Feb 2026, so a reply may be slow."
+        }
+      }
+    },
+    {
+      "id": "libhunt.com",
+      "type": "Directory",
+      "name": "LibHunt",
+      "link": "https://www.libhunt.com",
+      "where_to_submit": "https://www.libhunt.com",
+      "why": "Developer tool directory.",
+      "agency": "Yes: page did not load (agency)",
+      "research": {
+        "decision": "ready",
+        "verified": false,
+        "rule": "I couldn't read LibHunt's rules. Every libhunt.com page I tried (/submit, /faq, a user page, /r/trina-ax) returned HTTP 403, so I couldn't check for star minimums, paid listing or an AI-made ban. Before submitting, open libhunt.com in a browser and read the submit or \"Suggest an alternative\" page. If it asks for a star count or project age, or bans AI-built projects, stop. Trina AX has 216 stars, is under 3 months old, and Claude co-authored most of its commits.",
+        "source_url": "https://www.libhunt.com/submit (HTTP 403, not read)",
+        "wait_until": "",
+        "where_to_submit": "https://www.libhunt.com: log in, then use the \"Suggest an alternative\" link on a related project's page (for example Open WebUI or LibreChat) and give the GitHub URL https://github.com/trina-app/trina-ax. A web search result says this is how you add a project that isn't indexed yet, but I couldn't open the page to confirm it. First check whether https://www.libhunt.com/r/trina-ax already exists. LibHunt may have indexed the repo on its own.",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "entry": "",
+          "section": "",
+          "target_file": "",
+          "tagline": "Open-source, self-hosted AI workspace that runs Claude Code and Codex for a whole team",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. The team connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, a browser UI, Slack, and support for any MCP server by address.",
+          "extra": "Repo URL: https://github.com/trina-app/trina-ax\nWebsite: https://ax.trina.app\nLicense: AGPL-3.0\nLanguage: TypeScript\nPricing: Self-host free (no seat limit); optional Trina hosting with a 14-day free trial, then $50/$100/$200 per month\nTags: self-hosted, ai-workspace, claude-code, codex, mcp, agent-skills, team-collaboration\nSuggested as alternative to: Open WebUI, LibreChat",
+          "notes": "I couldn't read LibHunt's rules (HTTP 403 on every page), so read the form before you paste. If the form asks about affiliation, write: \"Disclosure: I'm on the team that builds Trina AX.\" If it asks about AI use, add: \"Built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude.\" LibHunt pulls stars and other stats from GitHub, so don't type any numbers into the form."
+        }
+      }
+    },
+    {
+      "id": "openalternative.co",
+      "type": "Directory",
+      "name": "OpenAlternative",
+      "link": "https://openalternative.co",
+      "where_to_submit": "https://openalternative.co/submit",
+      "why": "Lists open source alternatives to proprietary software. Different site from opensourcealternative.to, which Trina already submitted to.",
+      "agency": "Yes: Ready to submit",
+      "research": {
+        "decision": "ready",
+        "verified": false,
+        "rule": "OpenAlternative lists open-source projects that replace proprietary software. Trina AX is AGPL-3.0, has a public repo and is maintained daily, and Glean, ChatGPT Business and Claude Team plan are proprietary products it can be compared to. No written star, age or AI-use rule was found. A free listing goes into the regular queue with no time given and gets a nofollow link. Paid options are Standard $97, Premium $137 and Ultimate $197/month. None are needed.",
+        "source_url": "https://openalternative.co/submit/minutes",
+        "wait_until": "",
+        "where_to_submit": "https://openalternative.co/submit (sign in first with an email magic link, Google or GitHub; choose the free option)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Open-source, self-hosted AI workspace that runs Claude Code and Codex for your whole team",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, plus a browser UI and Slack.",
+          "extra": "Website URL: https://ax.trina.app\nRepository URL: https://github.com/trina-app/trina-ax\nSuggest an alternative (proprietary tools it replaces): Glean, ChatGPT Business, Claude Team plan\nLicense: AGPL-3.0\nPricing: Self-host free, no seat limit; optional Trina hosting with 14-day free trial, then $50/$100/$200 per month\nCategory: AI / Team collaboration (pick the closest one the form offers)\nTags: self-hosted, ai-workspace, claude-code, codex, mcp, team-collaboration, agent-skills\nPlan: Free (regular queue)",
+          "notes": "I couldn't read the submit form or any official rules page: /submit needs a sign-in, and /about and /faq had no criteria. The prices come from openalternative.co/submit/minutes. The form fields (name, website URL, repo URL, 'Suggest an alternative') come from a third-party summary. After you sign in, check the form for any rules (open-source license, activity, English) and an AI-use question. If it asks about AI use, add: 'Disclosure: I'm on the team that builds Trina AX. 6,885 of 8,948 commits are co-authored by Claude.' Free listings get a nofollow link and have no review time stated. You don't need to pay. The /about page says listings verified by their maintainers get a 5% ranking bonus, so claim or verify the listing after it goes live."
+        }
+      }
+    },
+    {
+      "id": "sourceforge.net",
+      "type": "Directory",
+      "name": "SourceForge",
+      "link": "https://sourceforge.net",
+      "where_to_submit": "https://sourceforge.net/create/",
+      "why": "Long-running open source download site that imports from GitHub. trina-ax publishes a Windows installer and a Mac office ZIP.",
+      "agency": "Yes: Ready to submit",
+      "research": {
+        "decision": "ready",
+        "verified": false,
+        "rule": "SourceForge hosts open-source projects. Its terms, as summarized at tosdr.org and not read directly, require \"an OSI-approved license\". AGPL-3.0 is OSI-approved. The create page (https://sourceforge.net/create/) lists no star, age or AI-use limits, so Trina AX qualifies today. Before submitting, read the current Terms page linked in the sourceforge.net footer to confirm the license rule.",
+        "source_url": "https://sourceforge.net/create/",
+        "wait_until": "",
+        "where_to_submit": "https://sourceforge.net/create/ → \"Import from GitHub\" (sign in to SourceForge, connect the trina-app GitHub org, and pick trina-app/trina-ax). Or use \"Create Your Project Now\" and fill in the fields by hand.",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Self-hosted team server: everyone's AI starts from the team's files, skills and tools.",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. Apps run on Mac, Windows, Linux, iPhone, Android and in a browser, and people can ask Trina in Slack.",
+          "extra": "Project name: Trina AX\nURL slug: trina-ax\nLicense: GNU Affero General Public License v3 (AGPL-3.0)\nRepository: https://github.com/trina-app/trina-ax\nHomepage: https://ax.trina.app\nCategory: Groupware / Collaboration; Artificial Intelligence\nProgramming language: TypeScript\nOperating systems: Linux, macOS, Windows, iOS, Android, Web browser\nPricing: Free to self-host with no seat limit. Optional Trina hosting has a 14-day free trial, then $50, $100 or $200 per month\nTags: agent-skills, ai-workspace, claude-code, codex, mcp, self-hosted, team-collaboration\nSupport: https://discord.gg/zUVfSR8MVk\nDownloads: https://github.com/trina-app/trina-ax/releases/latest",
+          "notes": "The tagline is 85 characters. The pages I read did not say anything about disclosing affiliation or AI use. If the form has a field for it, write: \"Disclosure: I'm on the team that builds Trina AX. Built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude.\" Only a GitHub org admin should run the import, because it links the repo to a SourceForge project. Check that the Windows installer and the Mac office ZIP from release v0.5.15 show up as files after the import. Make clear that self-hosting is free and that hosting is the paid option."
+        }
+      }
+    },
+    {
+      "id": "stackshare.io",
+      "type": "Directory",
+      "name": "StackShare",
+      "link": "https://stackshare.io",
+      "where_to_submit": "https://stackshare.io",
+      "why": "Developer tool directory.",
+      "agency": "Yes: page did not load (agency)",
+      "research": {
+        "decision": "ready",
+        "verified": false,
+        "rule": "I couldn't read any of StackShare's own pages: stackshare.io/submit, /aitoolsubmission, /about/distribute and /docs/tools/* all returned HTTP 429. So I found no stated rule that blocks Trina AX. Third-party write-ups say listing is free, needs an account, and has a two-step form in which every field is required, including a Docs URL and a square logo. Check this when you sign in before you submit.",
+        "source_url": "https://submitator.com/submit-to-stackshare (third-party; stackshare.io pages returned HTTP 429)",
+        "wait_until": "",
+        "where_to_submit": "Sign in at https://stackshare.io and use its \"Submit your tool\" link (older posts point to https://stackshare.io/submit; there is also an AI-tool form at https://stackshare.io/aitoolsubmission). First search StackShare for \"Trina AX\". If a page already exists, use \"Claim this tool\" instead.",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Open-source team server that runs Claude Code and Codex on your team's shared files and skills",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team, and everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools. Every file the AI opens is checked as the person who asked, so finance files stay with finance. The team connects a Claude or OpenAI API key, or a plan whose terms allow it, and admins set token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, works in a browser and Slack, and connects to apps and any MCP server by address.",
+          "extra": "Step 1 – Website URL: https://ax.trina.app\nName: Trina AX\nWebsite URL: https://ax.trina.app\nDocs URL: https://github.com/trina-app/trina-ax/blob/HEAD/docs/README.md\nLogo: square logo image (required; use the Trina AX app icon)\nFeatures (separate with semicolons): Shared team files, skills and tools for everyone's AI; Per-person file permission checks; Runs Claude Code and Codex; Token limits per person, group or team; Team skills via SKILL.md; MCP server and app connections (Notion, Linear, Figma); Slack DMs and channels; Mac, Windows, Linux, iPhone, Android and browser apps; Self-host on Linux, Docker or an office Mac\nGitHub repo: https://github.com/trina-app/trina-ax\nLicense: AGPL-3.0\nPricing: Free to self-host, no seat limit; Trina hosting has a 14-day free trial, then $50, $100 or $200 per month (https://ax.trina.app/pricing)\nCategory suggestion: AI tools / Team collaboration / Self-hosted\nTags: claude-code, codex, mcp, self-hosted, team-collaboration, ai-workspace, agent-skills",
+          "notes": "I couldn't open StackShare's own pages (HTTP 429 every time), so these form fields come from a third-party guide (submitator.com). Check them against the live form. Search for an existing 'Trina AX' listing first, and claim it if there is one. Once the listing is live, use 'Claim this tool' to get it verified (the guide says verified listings get a followed link). The guide also says the form often fails, so retry if it errors. No affiliation or AI-use disclosure field was reported. If the form asks for either, add: 'Disclosure: I'm on the team that builds Trina AX.' and say that 6,885 of 8,948 commits are co-authored by Claude. Don't describe it as sharing one personal Claude subscription."
+        }
+      }
+    },
+    {
+      "type": "Launch platform",
+      "name": "Fazier",
+      "link": "https://fazier.com",
+      "where_to_submit": "https://fazier.com/submit",
+      "why": "Launch directory with a free tier, often used for indie and dev tools.",
+      "id": "fazier.com",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "On Fazier's free plan, \"A backlink to our site is required (on your homepage or footer)\". ax.trina.app has no Fazier link yet. Add Fazier's embed badge to the site footer before you submit. The other choice is the paid Lite plan ($29 one-time), which says \"No backlink required\". Nothing on the submit page rules out open-source, self-hosted or AI-built projects.",
+        "source_url": "https://fazier.com/submit",
+        "wait_until": "",
+        "where_to_submit": "https://fazier.com/submit (sign-in required; choose the Free plan once the badge is on the site)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Open-source server that gives your whole team one AI workspace, with Claude Code or Codex inside",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. Apps for Mac, Windows, Linux, iPhone, Android and the browser, plus Slack.",
+          "extra": "Website: https://ax.trina.app\nCategory: Developer Tools / Productivity (pick the closest one Fazier offers)\nTags: self-hosted, open source, team collaboration, AI workspace, Claude Code, Codex, MCP\nPricing: Freemium (self-host free with no seat limit; Trina hosting has a 14-day free trial, then $50, $100 or $200 per month)\nPricing page: https://ax.trina.app/pricing\nLicense: AGPL-3.0\nRepo: https://github.com/trina-app/trina-ax\nPlatforms: Mac, Windows, Linux, iPhone, Android, Web\nDiscord: https://discord.gg/zUVfSR8MVk\nX: https://x.com/trina_ax",
+          "notes": "BEFORE YOU SUBMIT: The free plan needs a Fazier backlink or badge on the homepage or footer (\"A backlink to our site is required (on your homepage or footer)\"). As of 2026-11-23, the ax.trina.app footer has no Fazier link. Copy the embed badge code from Fazier's submit flow and add it to the site footer. Third-party guides say Fazier checks for the badge automatically and that it must be visible without logging in and at least 120px wide. I could not confirm that on fazier.com. If you'd rather not add a badge, the Lite plan ($29 one-time, shown struck from $39) says \"No backlink required\". Free listings are \"Reviewed & listed within 30 days\". I could not see the form's actual fields, because the submit page sits behind a login and fazier.com/faq returns 404. Fill in any extra fields (logo, screenshots, maker profile, launch date) from the brief only. The submit page has no AI-use disclosure rule. If the form asks how it was built, say plainly: \"Built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude.\" Do not describe it as sharing one personal Claude subscription."
+        }
+      }
+    },
+    {
+      "type": "Launch platform",
+      "name": "Peerlist Launchpad",
+      "link": "https://peerlist.io",
+      "where_to_submit": "Launchpad on Peerlist (needs a verified personal profile)",
+      "why": "As of Oct 2026, a launch is free if you have a verified personal profile. The audience is developers, which suits an open-source tool.",
+      "id": "peerlist.io",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "Peerlist's help page says \"You must have a Verified Peerlist Profile to be able to launch a project on the Peerlist Launchpad\" and \"Only projects that are 100% complete are eligible.\" Its guidelines also say \"Only individual profiles are allowed to launch projects\" and the profile \"should not represent a company\". So launch from a team member's own verified personal profile, not a Trina company page. No rule found on stars, project age, AI-built code or open-source pricing.",
+        "source_url": "https://help.peerlist.io/individual/launchpad/how-to-launch-a-project-on-peerlist-launchpad",
+        "wait_until": "",
+        "where_to_submit": "First add the project on your personal Peerlist profile (Work tab → New project) and fill every field until it shows 100%. Then on a Monday (00:00–23:59 UTC) go to peerlist.io/launchpad, click \"Launch →\" and pick the project. You can also open the project, click Launch and choose \"Schedule Launch • Week Num\".",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Open-source server that gives your whole team one Claude Code / Codex workspace with shared files",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked, so finance files stay with finance. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, and sets token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, plus a browser UI, Slack, and MCP servers such as Notion, Linear and Figma.",
+          "extra": "Project name: Trina AX\nDemo / website link: https://ax.trina.app\nSource code: https://github.com/trina-app/trina-ax\nLicense: AGPL-3.0 (open source)\nPricing: Self-host free, no seat limit. Trina hosting has a 14-day free trial, then $50, $100 or $200 per month (https://ax.trina.app/pricing)\nCategories / tags: Developer Tools, AI, Open Source, Self-hosted, Team Collaboration\nTech stack: TypeScript, Claude Code, Codex, MCP\nPlatforms: Mac, Windows, Linux, iPhone, Android, Web\nCover image: a screenshot from the README (for example the Admin › Connected apps view)\nTeam / collaborators: add the other contributors' Peerlist profiles if they have them\nNote for launch comment: We're a small software agency in Korea. Trina AX was built with heavy use of AI coding agents (6,885 of 8,948 commits are co-authored by Claude). Self-hosting is not offline: requests go to the AI provider you connect.",
+          "notes": "Launch from one teammate's own verified personal profile. Peerlist says the profile \"should not represent a company\". Fill every project field (name, tagline, cover image, demo link, etc.) until the project shows 100%, or the launch fails. Keep the tagline within whatever limit the form shows (this one is 96 characters). Don't ask friends or Discord to vote for the launch; Peerlist says \"We have zero tolerance for spamming.\" Peerlist doesn't require disclosing affiliation or AI use, but the launch comment keeps both stated plainly. Never describe it as sharing one personal Claude subscription. Peerlist's launchpad page returned 403 to the fetcher, so check the live form for any extra required fields."
+        }
+      }
+    },
+    {
+      "id": "producthunt.com",
+      "type": "Launch platform",
+      "name": "Product Hunt",
+      "link": "https://www.producthunt.com",
+      "where_to_submit": "https://www.producthunt.com/posts/new",
+      "why": "General launch platform. trina-ax has a demo path (bun run demo) and hosted plans a first-time visitor can try.",
+      "agency": "Yes: Ready to submit",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "Posting on Product Hunt is free and you can post your own product, but it has to come from a personal account (company accounts can't post), and new accounts need posting access first. The Community Guidelines ban asking people for votes, mass messaging, bots and rewards for votes. Share the link and ask for feedback only.",
+        "source_url": "https://help.producthunt.com/en/articles/479557-how-to-post-a-product ; https://help.producthunt.com/en/articles/3615694-community-guidelines",
+        "wait_until": "",
+        "where_to_submit": "https://www.producthunt.com (sign in with a personal account and click Submit in the top-right corner; the old /posts/new link may redirect there)",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "entry": "",
+          "section": "",
+          "target_file": "",
+          "tagline": "Open-source Claude Code server for your whole team",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team, with Claude Code or Codex running underneath. Everyone's AI starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked, so finance files stay with finance. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, and sets token limits per person, group or team. It has apps for Mac, Windows, Linux, iPhone and Android, works in a browser and in Slack, and you can self-host it for free or use Trina hosting.",
+          "extra": "Website: https://ax.trina.app\nRepo URL: https://github.com/trina-app/trina-ax\nPricing: Free to self-host (AGPL-3.0, no seat limit). Trina hosting has a 14-day free trial, then monthly plans of $50, $100 or $200 (https://ax.trina.app/pricing)\nLicense: AGPL-3.0 (open source)\nTopics/tags: Open Source, Developer Tools, Artificial Intelligence, Team Collaboration, Self-hosted\nPlatforms: Mac, Windows, Linux, iPhone, Android, Web, Slack\nTry it: bun install --frozen-lockfile && bun run demo (fictional team, AI off, http://127.0.0.1:19760, alice / teamax-demo-1)\nDiscord: https://discord.gg/zUVfSR8MVk\nX: https://x.com/trina_ax\nMaker comment (first comment): We're a small software agency in Korea. For about two years we helped companies bring in Claude, and each person ended up setting it up alone, so nothing one person taught it reached the rest of the team. Trina AX is our fix. Self-hosting is not offline: requests go to the AI provider you connect. The project is under 3 months old (first public release 2026-10-28), and it was built with heavy use of AI coding agents (6,885 of 8,948 commits are co-authored by Claude). We'd like your feedback, especially on setup and permissions.",
+          "notes": "Post this from a personal Product Hunt account. Company accounts can't post, and a new account needs posting access first. I couldn't confirm the tagline length limit on the help pages. The tagline here is 50 characters, which should fit, but check the form's counter. Upload the 80-second demo video and screenshots from the README as gallery media. When you share the launch link on X, Discord or anywhere else, don't ask anyone to vote or offer anything in return. Just ask for feedback. Don't describe it as one personal Claude subscription shared across a team."
+        }
+      }
+    },
+    {
+      "type": "MCP directory",
+      "name": "Glama MCP Clients",
+      "link": "https://glama.ai/mcp/clients",
+      "where_to_submit": "'Add Client' button on the page",
+      "why": "The punkpeye clients list points here as its most current version. It is a separate web directory with its own submit button. I didn't see the form's requirements.",
+      "id": "glama.ai",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": false,
+        "rule": "The page shows no written listing rules. There is no star or age minimum, no ban on AI-made projects, and paid and freemium clients are already listed (Runbear, a paid Slack team-agent tool, is listed under Platform: Slack). Trina AX connects to \"any MCP server by its address\", so it fits as an MCP client. I could not open the Add Client form because it needs a sign-in. Before you submit, read the form for any rules or required fields not covered below.",
+        "source_url": "https://glama.ai/mcp/clients",
+        "wait_until": "",
+        "where_to_submit": "https://glama.ai/mcp/clients → 'Add Client' button near the top of the list (sign in first at https://glama.ai/sign-in, probably with GitHub). If the button doesn't lead to a form, ask in Glama's Discord (https://glama.ai/discord) or through https://glama.ai/support.",
+        "submission": {
+          "kind": "form",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "Self-hosted team AI workspace on Claude Code and Codex, with shared skills, files and MCP servers",
+          "body": "Trina AX is an open-source server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file it opens is checked as the person who asked. Admins connect apps such as Notion, Linear, Figma and Higgsfield, or any MCP server by its address. The app's tools then show up in everyone's chats, with one team sign-in or each person signing in as themselves. It runs in a browser, in desktop apps for Mac, Windows and Linux, in apps for iPhone and Android, and in Slack.",
+          "extra": "Website: https://ax.trina.app\nRepository: https://github.com/trina-app/trina-ax\nLicense: AGPL-3.0\nProgramming language: TypeScript\nPricing: Freemium (self-host free with no seat limit; Trina hosting has a 14-day free trial, then $50, $100 or $200 per month, see https://ax.trina.app/pricing)\nPlatform: Desktop, Web, Mobile, Slack\nOperating system: macOS, Windows, Linux\nFeatures: Tools (only tick what you have checked in the docs; leave Resources, Prompts, Sampling, OAuth and so on unchecked unless confirmed)\nAI provider: you connect your own Claude or OpenAI API key, or a plan whose terms allow team use",
+          "notes": "I couldn't see the form fields because the form needs a sign-in, so 'extra' guesses at fields based on the page's filters (Features, Platform, OS, Pricing, Language). Only tick an MCP feature if the trina-ax docs confirm it. The brief only confirms that MCP servers can be added by address and that their tools appear in chats. Don't describe it as sharing one personal Claude subscription. If the form asks about affiliation or AI use, add: \"Disclosure: I'm on the team that builds Trina AX. It is built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude.\""
+        }
+      }
+    },
+    {
+      "id": "console.dev",
+      "type": "Newsletter",
+      "name": "Console.dev",
+      "link": "https://console.dev",
+      "where_to_submit": "hello@console.dev",
+      "why": "Weekly developer tools newsletter read by the people who choose tools for their teams.",
+      "agency": "Yes: Ready to submit",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "Console's Betas section lists only \"early access, alpha, or beta releases\" of developer tools, and \"Any GA or stable releases are not eligible\". Trina AX is at v0.5.15, which is pre-1.0, so it qualifies. Picks for the main reviews depend on weighted criteria (built for developers, self-service signup, actively maintained), and the editor chooses. Our weakest point is the developer-audience criterion, because Trina AX is pitched to whole teams, so the email leads with the developer side.",
+        "source_url": "https://console.dev/selection-criteria",
+        "wait_until": "",
+        "where_to_submit": "Email hello@console.dev (the selection-criteria page says to send \"the details\" there)",
+        "submission": {
+          "kind": "email",
+          "title": "Trina AX",
+          "target_file": "",
+          "section": "",
+          "tagline": "Open-source, self-hosted server that runs Claude Code and Codex for a whole team (pre-1.0, v0.5)",
+          "body": "Subject: Tool submission: Trina AX (open source, pre-1.0 beta)\n\nHi Console team,\n\nI'd like to submit Trina AX for the newsletter. Disclosure: I'm on the team that builds Trina AX.\n\nTrina AX is an open-source (AGPL-3.0) server that one person sets up for the whole team. It runs Claude Code and Codex underneath. Everyone's AI starts from the team's shared files, skills (SKILL.md, or bring your .claude / .codex folder) and tools (apps or any MCP server by address). Every file request goes through one permission check on the server, as the person who asked. On Linux the engine runs in a bubblewrap, Landlock and seccomp sandbox with its shell and built-in file tools turned off.\n\nIt is pre-1.0: the first public release was v0.2.2 on 2026-10-28, and the latest is v0.5.15 (2026-11-18). There are releases often and commits daily.\n\nSelf-service: self-hosting is free with no seat limit (Linux, Docker, or an office Mac). You can also try a local demo in about 10 minutes (bun install --frozen-lockfile && bun run demo), or use Trina hosting with a 14-day free trial. Nobody needs to talk to sales. The team connects its own Claude or OpenAI API key, or a plan whose terms allow it, and AI usage is billed to that account. Self-hosting is not offline: requests go to the AI provider you connect.\n\nGitHub: https://github.com/trina-app/trina-ax\nWebsite: https://ax.trina.app\nPricing: https://ax.trina.app/pricing\nQuickstart: https://github.com/trina-app/trina-ax/blob/HEAD/docs/QUICKSTART.md\n\nThanks for taking a look.",
+          "entry": "",
+          "extra": "Category: Developer tools / AI workspace (self-hosted)\nLicense: AGPL-3.0\nLanguage: TypeScript\nRepo URL: https://github.com/trina-app/trina-ax\nVersion: v0.5.15 (pre-1.0)\nPricing: Self-host free; Trina hosting 14-day trial, then $50 / $100 / $200 per month\nPlatforms: Mac, Windows, Linux, iPhone, Android, browser; Slack",
+          "notes": "Console gives no form fields. Send this as a plain email to hello@console.dev. Console does not accept sponsored reviews, so don't offer payment, and keep the text ads (sponsorship) separate. Scope risk: the criteria favour tools 'built for developers' and list betas only 'where developers are the primary user'. Trina AX is pitched to whole teams, so the email leads with Claude Code/Codex, MCP, SKILL.md and the sandbox. Console's page does not ask about AI use, so the AI-agent commit fact isn't required. If they ask, say plainly that 6,885 of 8,948 commits are co-authored by Claude. Eligibility for the Betas section ends at a 1.0/GA release, so send it before then."
+        }
+      }
+    },
+    {
+      "type": "Open-source alternatives directory",
+      "name": "TheAltStack",
+      "link": "https://www.thealtstack.com",
+      "where_to_submit": "Community submit on the site, or a GitHub issue with the add-tool template: https://github.com/altstackHQ/altstack-data/issues/new?template=add-tool.yml",
+      "why": "Free directory of self-hostable open-source alternatives to SaaS, with 459+ tools. Its data repo was updated Oct 2026. Trina could be listed as a self-hosted alternative to paid team AI workspaces.",
+      "id": "thealtstack.com",
+      "agency": "",
+      "research": {
+        "decision": "ready",
+        "verified": true,
+        "rule": "CRITERIA.md asks for active maintenance with release tags, a recognized open-source license, self-hosting with clear install docs, a working replacement for the paid tool, and signs of real users. It sets no star or age minimum and says nothing about AI-written code. Trina AX meets all five: AGPL-3.0, commits every day, releases v0.2.2 through v0.5.15, Linux and Docker install docs, 216 stars and 4 contributors. Expect a \"phones home\" flag, because the server checks updates.trina.app every 30 minutes (this can be turned off).",
+        "source_url": "https://raw.githubusercontent.com/altstackHQ/altstack-data/HEAD/CRITERIA.md",
+        "wait_until": "",
+        "where_to_submit": "https://github.com/altstackHQ/altstack-data/issues/new?template=add-tool.yml",
+        "submission": {
+          "kind": "issue",
+          "title": "[New Tool]: Trina AX",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "Proprietary Tool (Parent):\nChatGPT Business (also similar to the Claude Team plan)\n\nOpen Source Alternative Name:\nTrina AX\n\nWebsite or GitHub URL:\nhttps://github.com/trina-app/trina-ax\n\nDescription:\nTrina AX is an open-source (AGPL-3.0) server that one person sets up for the whole team. Everyone's AI (Claude Code or Codex underneath) starts from the team's shared files, skills and tools, and every file the AI opens is checked as the person who asked. The owner connects a Claude or OpenAI API key, or a plan whose terms allow it, with token limits per person, group or team. Apps for Mac, Windows, Linux, iPhone and Android, a browser UI, Slack, and MCP servers by address. Self-hosting on Linux, Docker or an office Mac is free with no seat limit. Install docs: https://github.com/trina-app/trina-ax/blob/HEAD/docs/INSTALL-LINUX.en.md and https://github.com/trina-app/trina-ax/blob/HEAD/docs/INSTALL-DOCKER.md\n\nPros and Cons:\nPros:\n- Self-hosted, AGPL-3.0, free with no seat limit\n- Shared team files and skills (SKILL.md), with a permission check for each person on every file the AI opens\n- Runs Claude Code or Codex; token limits and usage per person, group or team\n- Desktop, mobile, browser and Slack\n\nCons:\n- Young project: first public release v0.2.2 was on 2026-10-28\n- Not offline: requests go to the AI provider you connect, and the server checks updates.trina.app for its public address every 30 minutes (MYCEL_EXIT_ADDRESS_CHECK=off turns this off)\n- Linux self-hosting needs Debian 12/13 or Ubuntu 24.04 with systemd and cgroup v2. The Docker install is newer and less tested.\n- AI usage is billed separately by the account you connect\n\nDisclosure: I'm on the team that builds Trina AX. It was built with heavy use of AI coding agents (6,885 of 8,948 commits are co-authored by Claude). A paid hosted option also exists (14-day trial, then $50/$100/$200 per month). Self-hosting is free.",
+          "extra": "",
+          "notes": "Submit with the GitHub issue form (add-tool.yml). Paste each part into its matching form field: Proprietary Tool, Name, URL, Description, Pros and Cons. Put the Disclosure paragraph at the end of the Pros and Cons field. You can also open a PR that adds a record to data/tools.json, as the README describes. An open-source record needs the core fields plus github_repo, and the README says there is no JSON schema yet, so the issue is the simpler route. thealtstack.com returned HTTP 402 when fetched, so I couldn't check its site categories or whether ChatGPT Business already has its own page. If it does, pick the closest existing parent tool (for example ChatGPT, Claude or Glean). The listing will probably be flagged as 'phones home' and paid hosting may be noted. Both are stated plainly in the Cons."
+        }
+      }
+    },
+    {
+      "id": "gh/awesome-selfhosted/awesome-selfhosted",
+      "type": "Awesome list (about 331k stars)",
+      "name": "awesome-selfhosted",
+      "link": "https://github.com/awesome-selfhosted/awesome-selfhosted",
+      "where_to_submit": "https://github.com/awesome-selfhosted/awesome-selfhosted",
+      "why": "First release must be more than 4 months old. trina-ax has no GitHub release yet, so the clock has not started. Also bans LLM-generated contributions that ignore its guidelines.",
+      "agency": "Yes: Not eligible",
+      "research": {
+        "decision": "wait",
+        "verified": true,
+        "rule": "awesome-selfhosted only accepts software \"first released more than 4 months ago\". Trina AX's first public release was v0.2.2 on 2026-10-28, so it is too new today. The list also says \"Machine/LLM-generated contributions are not allowed and will result in a ban\". A person has to write and send the entry themselves, and it must be a new software/*.yml file in the awesome-selfhosted-data repo.",
+        "source_url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/HEAD/CONTRIBUTING.md",
+        "wait_until": "2027-03-01 (more than 4 months after first release v0.2.2 on 2026-10-28). Before you submit, check that the project is still actively maintained and that the install instructions work.",
+        "where_to_submit": "https://github.com/awesome-selfhosted/awesome-selfhosted-data: a PR that adds software/trina-ax.yml, using the format in .github/ISSUE_TEMPLATE/addition.md. If you'd rather not open a PR, open an issue instead. Do not submit to the awesome-selfhosted repo itself; its README is generated from awesome-selfhosted-data.",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Things to check by hand before submitting in March 2027: (1) The PR template has the checkbox \"The submission was done by a human, not a machine/LLM\", and the page carries a note telling AI agents not to open issues or PRs. A person on the team must write the YAML and PR text themselves and must not paste in agent-drafted text. (2) The page says software that \"depends on a specific cloud provider\" does not qualify. Trina AX needs a Claude or OpenAI account, so maintainers may read that as a cloud dependency. Be upfront about it in the PR. (3) Read .github/ISSUE_TEMPLATE/addition.md for the required YAML fields. I did not fetch that file. (4) The project is AGPL-3.0 and free to self-host. The paid Trina hosting is a separate option. (5) The page has no affiliation-disclosure rule. Disclosing that you're on the team is still the safer choice."
+        }
+      }
+    },
+    {
+      "id": "goodfirstissue.dev",
+      "type": "Good first issue directory",
+      "name": "goodfirstissue.dev",
+      "link": "https://goodfirstissue.dev",
+      "where_to_submit": "https://github.com/deepsourcelabs/good-first-issue",
+      "why": "Curated for new contributors. trina-ax has 10 good first issues, an AGPL-3.0 licence and a CONTRIBUTING.md already in place.",
+      "agency": "Yes: Not eligible",
+      "research": {
+        "decision": "wait",
+        "verified": true,
+        "rule": "The goodfirstissue.dev README lists \"At least 10 contributors\" as a requirement. trina-ax has 4, so it does not qualify yet. It already meets the other rules: at least 3 beginner issues (it has 10), a README with setup steps, CONTRIBUTING.md, recent commits and an open source licence.",
+        "source_url": "https://raw.githubusercontent.com/deepsourcelabs/good-first-issue/HEAD/README.md",
+        "wait_until": "When the GitHub contributors count for trina-ax reaches 10 or more (4 on 2026-11-23). Bot and agent accounts may not count, so check that 10 are real people. No date can be given because this depends on outside contributors.",
+        "where_to_submit": "The Google Form linked from \"Submit your repository via this form\" in https://github.com/deepsourcelabs/good-first-issue README (not a PR)",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "The submission is a Google Form, not a PR. I did not open the form, so its fields are unknown; read them when you come back. The README lists no star minimum and says nothing about AI-made projects or self-promotion. Before submitting, check that at least 3 issues are still open with a beginner label."
+        }
+      }
+    },
+    {
+      "type": "Launch platform",
+      "name": "Open-Launch",
+      "link": "https://github.com/openlaunch-org/Open-Launch",
+      "where_to_submit": "'Submit project' on the Open-Launch site (linked from the repo)",
+      "why": "A free, MIT-licensed, open-source alternative to Product Hunt that friendly to indie and open-source projects. Free launches are available.",
+      "id": "gh/openlaunch-org/open-launch",
+      "agency": "",
+      "research": {
+        "decision": "wait",
+        "verified": true,
+        "rule": "Open-Launch's pricing page says free launches are \"Fully booked\" and \"Free slots are fully booked into 2027\". Right now the only way to launch is Premium at \"$12 /launch\". Nothing we read rules out Trina AX: we found no limits on scope, project age, stars or AI-built projects. A free launch has to wait until free slots reopen, unless the team decides to pay $12.",
+        "source_url": "https://open-launch.com/pricing",
+        "wait_until": "When Open-Launch opens free launch slots again (\"fully booked into 2027\"). Turn on the \"notify me when slots reopen\" option on https://open-launch.com/pricing, then check again in early 2027. Paying $12 for Premium would let us launch the next day, but that is a budget decision for the owner.",
+        "where_to_submit": "https://open-launch.com/projects/submit (needs an email, Google or GitHub login; the form only shows after you sign in)",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Checked 2026-11-23. Sources: the README at https://raw.githubusercontent.com/openlaunch-org/Open-Launch/HEAD/README.md, and https://open-launch.com/pricing. The README lists no submission rules. The pricing page says the free plan is \"$0 /launch\" and \"Fully booked\". Premium is \"$12 /launch\", which the page calls \"The only way to launch right now\". On a free launch, the dofollow backlink is only given if the project finishes top 3 for the day and shows the Open-Launch badge. All launches go live at 8:00 AM UTC. I could not read the submit form because it needs a login, so check its fields and any rules by hand after signing in. /faq returned a 404. The brief says the Open-Launch code is MIT-licensed, but the README now says \"Attribution with dofollow link required for all uses\". That line is about reusing their code, not about submitting a product."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "filipecalegario/awesome-vibe-coding",
+      "link": "https://github.com/filipecalegario/awesome-vibe-coding",
+      "where_to_submit": "PR per contributing.md. Suggested section: 'Local Apps' (or 'Browser-based Tools')",
+      "why": "Large (5.5k stars) and says 'Contributions welcome!'. It has sections for local and browser-based apps that fit a self-hosted workspace with web, desktop and mobile apps.",
+      "id": "gh/filipecalegario/awesome-vibe-coding",
+      "agency": "",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "No star, age, AI-made or self-promotion rules in contributing.md, but the list's scope is vibe coding tools: AI app builders (Browser-based Tools) and desktop coding-agent apps (Local Apps). Trina AX is a self-hosted team AI workspace (shared files, skills, permissions, team chat), not a tool for building software, so it is out of scope.",
+        "source_url": "https://raw.githubusercontent.com/filipecalegario/awesome-vibe-coding/HEAD/contributing.md",
+        "wait_until": "",
+        "where_to_submit": "If submitted anyway: one PR per item to README.md, added at the bottom of 'Local Apps', format \"- [Name](link) - Description.\", commit message \"Add Trina AX\".",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Checked README.md sections (Browser-based Tools: Bolt.new, Lovable, v0, Replit... all app builders; Local Apps: Dyad, bolt.diy, CCHub, Superset, Parallel Code — coding-agent desktop tools) and contributing.md. PR template under .github/ not checked. Closest honest fit if the team still wants to try: bottom of 'Local Apps', title 'Add Trina AX', entry along the lines of '- [Trina AX](https://github.com/trina-app/trina-ax) - Self-hosted team server that runs Claude Code and Codex with shared files, skills and per-person file permissions.' Expect a likely decline as off-topic."
+        }
+      }
+    },
+    {
+      "id": "gh/jamesmurdza/awesome-ai-devtools",
+      "type": "Awesome list",
+      "name": "jamesmurdza/awesome-ai-devtools",
+      "link": "https://github.com/jamesmurdza/awesome-ai-devtools",
+      "where_to_submit": "https://github.com/jamesmurdza/awesome-ai-devtools/pulls",
+      "why": "AI developer tools list. Agent infrastructure and terminal sections suit a server that runs coding agents.",
+      "agency": "Yes: Not eligible",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "The PR template says the list is for developer tools only. Under \"The following are NOT valid submissions\" it lists \"General purpose AI agents/assistants\". Trina AX is a workspace for a whole team. It covers Slack, Drive, Gmail, finance files and team chat, so it is a general-purpose team AI assistant, not a developer-focused tool, and does not fit the \"developer-focused\" checklist item.",
+        "source_url": "https://raw.githubusercontent.com/jamesmurdza/awesome-ai-devtools/HEAD/.github/PULL_REQUEST_TEMPLATE.md",
+        "wait_until": "",
+        "where_to_submit": "https://github.com/jamesmurdza/awesome-ai-devtools/pulls (not recommended)",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "I read both pages on 2026-11-23. The README says only \"Please read the contribution rules before submitting a PR.\" and links to the PR template, so the template is the full rule set. Its checklist: the entry uses AI, is developer-focused, has a clear description and matches the style of other entries. It also excludes general-purpose AI agents/assistants, general-purpose AI frameworks and data analysis tools. The list has no star, age or AI-built rule, and no disclosure rule. The 'Agent Infrastructure' section does list some self-hosted Claude Code control planes (for example Open Agent, \"Self-hosted control plane for Claude Code\"). If the team ever releases a developer-only angle (for example, running Claude Code/Codex for an engineering team), that section could be worth another look. As pitched now (\"The AI your whole team shares\"), the PR would likely be closed. This agrees with the agency's 20 Nov check."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "ohong/awesome-coding-ai",
+      "link": "https://github.com/ohong/awesome-coding-ai",
+      "where_to_submit": "PR adding a table row with tags 'GUI', 'oss' and 'background'",
+      "why": "Small list that was checked in July 2026. It has no star minimum and literally includes an 'Add your tool here' row, so a new project is likely to be accepted.",
+      "id": "gh/ohong/awesome-coding-ai",
+      "agency": "",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "The list's scope is AI coding tools (\"Please open a PR if you'd like to add a new AI coding tool you've been enjoying\"). Its 'gui' tag means a GUI that \"lets a user control one or more coding agents in parallel.\" Trina AX is a team workspace: its engine runs with shell and file tools turned off, so it would be listed as something it isn't. There is no star, age or AI-use rule.",
+        "source_url": "https://raw.githubusercontent.com/ohong/awesome-coding-ai/HEAD/README.md ; https://raw.githubusercontent.com/ohong/awesome-coding-ai/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "PR adding one alphabetical row to the table in README.md (format: | [Name](url) | tags | notes | |). Not recommended for Trina AX.",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Skipped because of scope, not because of any rule. If the maintainer widens the list to cover workspaces built on Claude Code or Codex, the row would go in README.md in alphabetical order (after entries starting with 'Tr' such as Trae / Trae CN), tagged 'oss' only."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "rohitg00/awesome-claude-code-toolkit",
+      "link": "https://github.com/rohitg00/awesome-claude-code-toolkit",
+      "where_to_submit": "PR per CONTRIBUTING.md and add it to the 'Companion Apps & GUIs' section",
+      "why": "About 2.9k stars, with 429 PRs, so it takes many outside submissions. It has a companion-apps section for tools built around Claude Code. Its 'Last Updated' badge says March 2026, so check recent merges first.",
+      "id": "gh/rohitg00/awesome-claude-code-toolkit",
+      "agency": "",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "CONTRIBUTING.md has no rule against us (no star minimum, age minimum, AI-use ban or self-promotion ban), and Trina AX fits 'Companion Apps & GUIs'. The list is skipped because it looks stalled: the last merged PR is #389 from May 12, 2026, and 429 PRs are still open, including Companion Apps PRs from Nov 20–22 that the maintainer hasn't reviewed.",
+        "source_url": "https://github.com/rohitg00/awesome-claude-code-toolkit/pulls?q=is%3Apr+is%3Amerged",
+        "wait_until": "",
+        "where_to_submit": "If merges start again, open a PR that adds one row to the README.md table under '## Companion Apps & GUIs'. Use the table format | [Name](url) | stars or 'new' | Description |, and add new rows at the end of the section. Recent PR titles follow 'Add <Name> to Companion Apps & GUIs'.",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Checked 2026-11-23. Pages read: CONTRIBUTING.md (raw), README.md (raw, both halves), the merged-PR list, the commits page, the open-PR list, and PR #960.\n\nWhat I found:\n- The newest commits and merges (PRs #387, #388, #389) are all from May 11–12, 2026. Nothing has merged since then.\n- 429 PRs are open. New ones arrive every day (#954–#963, Nov 20–23), but they go unreviewed.\n- PR #960 ('Add Rota to Companion Apps & GUIs', Nov 22) has no comment from the maintainer rohitg00, only a coderabbitai bot review that flags it as possible promotional spam for manual review.\n- The README badge still says 'Last Updated: Mar 2026'.\n\nWe would fit if the list starts moving again. The section is a table: | [ctrl](https://ctrl.bulletproof.sh) | - | Pixel-art office ... |. A maintainer commit says 'docs: place PR #317 entry at end of category', so new rows go at the end. CONTRIBUTING.md asks for a clear commit message and to 'Update the README table'. It doesn't mention disclosure, but we would still add 'Disclosure: I'm on the team that builds Trina AX' and the AI-commit fact. Check the merged-PR list again in a month or two, and resubmit only if there are merges dated after May 2026."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "shinpr/awesome-codex-workflows",
+      "link": "https://github.com/shinpr/awesome-codex-workflows",
+      "where_to_submit": "Suggest via CONTRIBUTING.md. Suggested section: 'Workflow Infrastructure & Design' (or 'Cross-Agent References')",
+      "why": "A small, focused list of Codex-first workflow and orchestration projects. Trina runs Codex underneath and shares team skills, and a small list is likely to accept it.",
+      "id": "gh/shinpr/awesome-codex-workflows",
+      "agency": "",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "CONTRIBUTING.md lists as usually out of scope \"Claude Code centered workflow repositories where Codex is only an optional backend\" and \"General AI coding tools with no Codex-first angle\", and says \"Borderline candidates should usually be excluded and revisited later.\" Trina AX is a team workspace that runs Claude Code or Codex as the engine; it is not a Codex-first workflow framework, and our own headline presents it as a Claude Code server. That makes it out of scope, or borderline at best.",
+        "source_url": "https://raw.githubusercontent.com/shinpr/awesome-codex-workflows/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "Not submitting. For the record: the list takes new entries as a 'repository recommendation' issue (URL, summary, Codex relevance, evidence of the workflow model, suggested category), not as a PR. PRs are for fixes, and entries are JSON files under data/repos/.",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "The README says the list is selective and covers systems where planning, execution, review or handoff can be seen in code, configuration or runtime behavior. Trina AX is a self-hosted team workspace (shared files, skills, permissions, chat), not a Codex workflow or orchestration framework. Even 'Cross-Agent References' needs workflows 'in which Codex participates directly'. If Trina later ships Codex-first workflow features (for example, visible plan/execute/review handoff between agents), we could revisit with an issue. Stars and age are not stated requirements."
+        }
+      }
+    },
+    {
+      "type": "Awesome list",
+      "name": "tdi/awesome-private-ai",
+      "link": "https://github.com/tdi/awesome-private-ai",
+      "where_to_submit": "PR per CONTRIBUTING.md. Suggested section: 'UI & Interaction Layers' (or 'Agents & Orchestration')",
+      "why": "200 stars, about private, on-prem and self-hosted AI. Its self-hosting angle and per-person permissions match Trina. It has 12 open PRs, so it takes outside submissions.",
+      "id": "gh/tdi/awesome-private-ai",
+      "agency": "",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "CONTRIBUTING.md requires that a project \"Must support local model deployment\". Trina AX is self-hosted, but the AI behind it is Claude or OpenAI through a connected API key or plan. Its own README says \"Self-hosting is not offline\", so it fails the list's main requirement. It does pass the other checks (216 stars against the 100 minimum, recent commits, install docs).",
+        "source_url": "https://raw.githubusercontent.com/tdi/awesome-private-ai/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Read README.md and CONTRIBUTING.md (2026-11-23). The README says the list covers running AI \"on-prem, air-gapped, or self-hosted\". CONTRIBUTING.md requires \"Must support local model deployment\". Entry format would be `- [Name](URL) - Brief description.`, one project per PR, titled \"Add [Project Name]\". Reconsider only if Trina AX officially supports a local model engine (for example Codex with a local/Ollama model) and says so in its docs. In that case, add it alphabetically under 'UI & Interaction Layers' and state plainly what runs locally. If unsure, the list says to open an issue first."
+        }
+      }
+    },
+    {
+      "id": "gh/travisvn/awesome-claude-skills",
+      "type": "Awesome list (15.5k stars)",
+      "name": "travisvn/awesome-claude-skills",
+      "link": "https://github.com/travisvn/awesome-claude-skills",
+      "where_to_submit": "https://github.com/travisvn/awesome-claude-skills",
+      "why": "Skills only. SaaS-based submissions are closed, needs 10 stars, and PRs generated with AI assistance are closed.",
+      "agency": "Yes: Not eligible",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "The list only takes Claude skills, and Trina AX is a self-hosted team server that runs Claude Code and Codex, not a skill. The list's CONTRIBUTING.md also asks \"that the PR not be explicitly generated / submitted with AI-assistance\" and says \"If the skill you're submitting is based around a SaaS, it's unlikely to get reviewed and will be closed.\" Trina AX has a paid hosted plan, and 6,885 of its 8,948 commits are co-authored by Claude.",
+        "source_url": "https://raw.githubusercontent.com/travisvn/awesome-claude-skills/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "https://github.com/travisvn/awesome-claude-skills (pull request; not recommended for this project)",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Rules read in CONTRIBUTING.md (README.md only links to it). Stars are not the problem: the list needs 10 and we have 216. The PR would be rejected for three other reasons. (1) Scope: the list covers Claude skills. Its sections are Official Skills, then Community Skills > Collections & Libraries / Individual Skills / Tools. Trina AX is a team server that uses SKILL.md skills, not a skill. (2) SaaS: Trina hosting is a paid option ($50/$100/$200 per month after a 14-day trial). (3) AI assistance: any PR we drafted would be AI-assisted, and the guidelines ask that it not be. If the team later publishes a standalone open-source skill written and submitted by hand, it could fit the Individual Skills table. That table uses this row format: \"- **[Name](link)** - Clear, concise description of what it does\"."
+        }
+      }
+    },
+    {
+      "id": "gh/agent-analytics/awesome-multi-agent-orchestrators",
+      "type": "Awesome list (164 stars)",
+      "name": "Agent-Analytics/awesome-multi-agent-orchestrators",
+      "link": "https://github.com/Agent-Analytics/awesome-multi-agent-orchestrators",
+      "where_to_submit": "https://github.com/Agent-Analytics/awesome-multi-agent-orchestrators",
+      "why": "Needs 10 stars and a site on its own custom domain. Multi-agent coordination must be the core product.",
+      "agency": "Yes: Not eligible",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "Trina AX meets the hard requirements: 216 stars (10 needed) and its own domain, ax.trina.app. It fails on scope, though. The README says the list is \"intentionally narrow: it is not a general AI tools list\" and only takes projects where multi-agent coordination, parallel agent execution, agent workflows or agent-centered operating systems \"are the product, not a side feature\". CONTRIBUTING.md names \"generic chat apps\" as poor fits. Trina AX is a team workspace where each person's AI uses shared files, skills and permissions. Nothing in our README or brief describes agents coordinating with each other.",
+        "source_url": "https://raw.githubusercontent.com/Agent-Analytics/awesome-multi-agent-orchestrators/HEAD/CONTRIBUTING.md",
+        "wait_until": "",
+        "where_to_submit": "https://github.com/Agent-Analytics/awesome-multi-agent-orchestrators (PR editing README.md; the steps also ask you to star the repo first. No PR or issue template was found in .github, which only has workflows.)",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Borderline case, recorded for a human to judge. The 'Coordination And Team Systems' section lists Isomux (a self-hosted web office for Claude Code, Codex and OpenCode agents) and Switch (a server that runs coding agents as members of Slack/Teams channels). Both are close to Trina AX. If the team still wants to try, the PR would have to state an orchestration angle backed by public sources. CONTRIBUTING.md bans claims that are not obvious from public materials, and our README only supports 'runs Claude Code and Codex for a team, with shared skills, shared project sessions and per-person file permissions'. That is a team workspace, not multi-agent coordination. A forced fit is likely to be rejected. The repo has no AI-use or affiliation disclosure rule, but if a PR is ever opened, add 'Disclosure: I'm on the team that builds Trina AX.' and mention that most commits are co-authored by Claude."
+        }
+      }
+    },
+    {
+      "id": "trendshift.io",
+      "type": "Directory",
+      "name": "Trendshift",
+      "link": "https://trendshift.io",
+      "where_to_submit": "https://trendshift.io",
+      "why": "Ranks GitHub repos by trending. Launch traffic on November 11 can lift trina-ax into the trending list.",
+      "agency": "Yes: Needs one fact",
+      "research": {
+        "decision": "skip",
+        "verified": false,
+        "rule": "Trendshift already has a page for our repo at https://trendshift.io/repositories/333051. Its rankings come from GitHub activity, so there's nothing to submit. The only paid option on /advertise is click ads (\"$0.70per click\", \"Minimum $100 to start\"). Getting into the trending list depends on real star and fork growth, not on a form.",
+        "source_url": "https://trendshift.io/repositories/333051",
+        "wait_until": "",
+        "where_to_submit": "Nothing to submit; the repo is already tracked at https://trendshift.io/repositories/333051. Check by hand: (1) the page shows the name \"trina-app/trina-ax-cp\", not \"trina-app/trina-ax\". If that name is wrong or the repo was renamed, tell Trendshift through the \"Contact us\" link in the site footer. (2) The header has a \"Submit repository\" button, but I couldn't find where it goes (/submit and /submit-repository both return 404). Click it in a browser to see if it adds anything beyond tracking. (3) Don't buy ads through /advertise; that pays for traffic and doesn't fit how we want to launch.",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Trendshift tracks repos from GitHub activity. Our repo page (ID 333051) already showed the project, a TypeScript repo under AGPL-3.0 with 4 contributors. Its star count (117) is older than the 216 we have now, and it was 'not in Trendshift's top 25' for Oct 30 to Nov 23, 2026. The trending list rewards growth over a short window, so the 11 Nov launch traffic was the chance to rank. A badge on the README is optional and not needed. I couldn't load the 'Submit repository' page, so this isn't fully verified."
+        }
+      }
+    },
+    {
+      "id": "forgoodfirstissue.github.com",
+      "type": "Good first issue directory",
+      "name": "forgoodfirstissue.github.com",
+      "link": "https://forgoodfirstissue.github.com",
+      "where_to_submit": "https://forgoodfirstissue.github.com",
+      "why": "Curated list of 16 Digital Public Goods projects, last activity blank.",
+      "agency": "Yes: Not eligible",
+      "research": {
+        "decision": "skip",
+        "verified": true,
+        "rule": "The ForGoodFirstIssue README says a listed repo must meet \"It is a social impact or civic tech project.\" and \"In the repository description it lists the sdg(s) it is working on.\" Trina AX is a self-hosted AI workspace for company teams. It is not a social impact or civic tech project and has no UN SDG in its description, so it is out of scope.",
+        "source_url": "https://raw.githubusercontent.com/github/forgoodfirstissue/HEAD/README.md",
+        "wait_until": "",
+        "where_to_submit": "PR adding owner/name to happycommits.json in github.com/github/forgoodfirstissue (not applicable: out of scope)",
+        "submission": {
+          "kind": "none",
+          "title": "",
+          "target_file": "",
+          "section": "",
+          "entry": "",
+          "tagline": "",
+          "body": "",
+          "extra": "",
+          "notes": "Other stated criteria: 'help wanted'/'good first issue' labels (ideally), a README.md with detailed setup steps, a CONTRIBUTING.md, and 'actively maintained (last update less than 1 month ago)'. Trina AX might meet some of these, but the scope rule (social impact or civic tech, SDGs in the repo description) rules it out. The agency note about 'Digital Public Goods' is not in the README I read."
+        }
+      }
+    }
+  ]
+}

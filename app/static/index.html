@@ -26,8 +26,11 @@
     <nav class="nav">
       <p class="nav-h">Tracker</p>
       <a href="?view=overview" data-nav="overview"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10.5 10 4l7 6.5M5 9v7h10V9"/></svg>Overview</a>
-      <a href="?view=results" data-nav="results"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>Results</a>
       <a href="?view=posts" data-nav="posts"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 4h12v12H4zM7 8h6M7 11h6M7 14h3"/></svg>Posts<span class="count" id="nav-open" aria-label="open posts"></span></a>
+      <a href="?view=lists" data-nav="lists"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 5h1M4 10h1M4 15h1M8 5h8M8 10h8M8 15h8"/></svg>Lists<span class="count" id="nav-lists"></span></a>
+      <a href="?view=issues" data-nav="issues"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="1.5"/></svg>Issues<span class="count" id="nav-issues"></span></a>
+      <a href="?view=results" data-nav="results"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>Results</a>
+      <a href="?view=report" data-nav="report"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5zM8 9h4M8 12h4M8 15h2"/></svg>Report</a>
       <p class="nav-h">People</p>
       <div id="nav-people"></div>
       <p class="nav-h">Sheet</p>
@@ -99,6 +102,10 @@
             <div id="channels"></div>
           </section>
         </div>
+        <section class="card" aria-labelledby="h-ai" style="margin-bottom:16px">
+          <div class="card-h"><h2 id="h-ai">AI Mentions</h2><span class="hint" id="ai-hint">Does AI recommend Trina AX?</span></div>
+          <div id="ai"></div>
+        </section>
         <div class="grid2">
           <section class="card" aria-labelledby="h-hn">
             <div class="card-h"><h2 id="h-hn">Hacker News Mentions</h2><span class="hint">Stories and comments linking to us</span></div>
@@ -109,6 +116,40 @@
             <div id="ga4"></div>
           </section>
         </div>
+      </section>
+
+      <section id="view-lists" aria-labelledby="h-lists" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="h-lists">Lists &amp; Directories</h1>
+            <p class="sub">Places Trina AX can be listed. Each ready one has the exact text to submit: open, paste, then save the link.</p>
+          </div>
+        </div>
+        <div class="filters" role="group" aria-label="Filters">
+          <div class="seg" id="list-seg" role="group" aria-label="Decision"></div>
+        </div>
+        <div id="list-items" class="post-list"></div>
+      </section>
+
+      <section id="view-issues" aria-labelledby="h-issues" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="h-issues">Good First Issues</h1>
+            <p class="sub">Drafts for new contributors. Read one, then open it on GitHub with everything filled in and press Submit.</p>
+          </div>
+        </div>
+        <div id="issue-items" class="post-list"></div>
+      </section>
+
+      <section id="view-report" aria-labelledby="h-report" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="h-report">Launch Report</h1>
+            <p class="sub" id="report-sub">Everything from launch day to today, in one page.</p>
+          </div>
+          <button class="btn primary" id="report-copy" type="button">Copy as Markdown</button>
+        </div>
+        <div id="report"></div>
       </section>
 
       <section id="view-posts" aria-labelledby="h-posts" hidden>

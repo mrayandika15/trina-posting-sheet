@@ -27,7 +27,8 @@
 
   // ---------- state in the URL ----------
   const params = () => new URLSearchParams(location.search);
-  const view = () => (['posts', 'results'].includes(params().get('view')) ? params().get('view') : 'overview');
+  const VIEWS = ['posts', 'lists', 'issues', 'results', 'report'];
+  const view = () => (VIEWS.includes(params().get('view')) ? params().get('view') : 'overview');
   function setParams(next, push = false) {
     const p = params();
     for (const [k, v] of Object.entries(next)) (v ? p.set(k, v) : p.delete(k));
@@ -120,8 +121,8 @@
     const v = view();
     $('#view-overview').hidden = v !== 'overview';
     $('#view-posts').hidden = v !== 'posts';
-    $('#view-results').hidden = v !== 'results';
-    const names = { overview: 'Overview', posts: 'Posts', results: 'Results' };
+    ['results', 'lists', 'issues', 'report'].forEach((k) => { $(`#view-${k}`).hidden = v !== k; });
+    const names = { overview: 'Overview', posts: 'Posts', results: 'Results', lists: 'Lists', issues: 'Issues', report: 'Report' };
     $('#crumb').textContent = names[v];
     document.title = `${names[v]} · Launch Tracker`;
     document.querySelectorAll('[data-nav]').forEach((a) => {
@@ -136,7 +137,7 @@
     $('#viewer').hidden = !data.viewer;
     $('#nav-open').textContent = nf.format(data.posts.filter(isOpen).length);
     renderPeopleNav();
-    if (v === 'overview') renderOverview(); else if (v === 'posts') renderPosts(); else renderResults();
+    if (v === 'overview') renderOverview(); else if (v === 'posts') renderPosts(); else if (v === 'results') renderResults(); else if (v === 'lists') renderLists(); else if (v === 'issues') renderIssues(); else renderReport();
     syncText();
   }
 
@@ -395,7 +396,7 @@
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `The server answered ${r.status}.`);
       results = j;
-      if (view() === 'results') renderResults();
+      if (view() === 'results') renderResults(); else if (view() === 'report') renderReport();
       if (force) toast('Collected fresh numbers from GitHub and Hacker News.');
     } catch (e) {
       $('#r-kpis').replaceChildren(h('div', { class: 'error-box', role: 'alert', text: e.message }));
@@ -431,6 +432,7 @@
       $('#r-kpis').replaceChildren(h('div', { class: 'error-box', role: 'alert', text: `GitHub numbers didn’t load: ${results.errors.github || 'unknown error'}. Check that gh is logged in on the server.` }));
     }
     drawHN(results.hn, results.errors.hn);
+    if (extras) drawAI(); else loadExtras();
     drawGA(results.ga4);
     $('#sync-text').textContent = `Results ${rel.format(-Math.round((Date.now() / 1000 - results.updatedAt) / 60), 'minute')}`;
   }
@@ -509,6 +511,200 @@
 
   $('#results-refresh').addEventListener('click', () => loadResults(true));
 
+  // ---------- extras: AI mentions, lists, issues ----------
+  let extras = null;
+  let extrasLoading = false;
+  const pick = (o, ...keys) => { for (const k of keys) { const hit = Object.keys(o).find((x) => x.toLowerCase().startsWith(k.toLowerCase())); if (hit && o[hit]) return o[hit]; } return ''; };
+  const decisionOf = (it) => { const d = pick(it, 'Decision').toLowerCase(); return d.startsWith('ready') ? 'Ready' : d.startsWith('wait') ? 'Wait' : d.startsWith('skip') ? 'Skip' : (d || 'Ready'); };
+
+  async function loadExtras(force = false) {
+    if (extrasLoading) return;
+    extrasLoading = true;
+    try {
+      const r = await fetch('/api/extras' + (force ? '?refresh=1' : ''), { cache: 'no-store' });
+      extras = await r.json();
+      const open = (extras.lists || []).filter((it) => decisionOf(it) === 'Ready' && !/submitted|listed/i.test(pick(it, 'Status'))).length;
+      $('#nav-lists').textContent = open ? String(open) : '';
+      $('#nav-issues').textContent = extras.issues && extras.issues.length ? String(extras.issues.length) : '';
+      const v = view();
+      if (v === 'lists') renderLists(); else if (v === 'issues') renderIssues(); else if (v === 'report') renderReport(); else if (v === 'results' && results) drawAI();
+    } catch (e) { /* the views show their own empty states */ }
+    finally { extrasLoading = false; }
+  }
+
+  function notYet(box, what) {
+    box.replaceChildren(h('div', { class: 'empty' }, h('p', { text: `${what} aren’t ready yet. They appear here as soon as the agent finishes.` }),
+      h('button', { class: 'btn', type: 'button', style: 'margin-top:12px', onclick: () => loadExtras(true) }, 'Check Again')));
+  }
+
+  function renderLists() {
+    const box = $('#list-items');
+    if (!extras) { loadExtras(); box.replaceChildren(h('div', { class: 'skel', style: 'height:120px' })); return; }
+    if (!extras.lists || !extras.lists.length) { notYet(box, 'Lists'); return; }
+    const want = params().get('decision') || 'Ready';
+    const counts = { Ready: 0, Wait: 0, Skip: 0 };
+    extras.lists.forEach((it) => { counts[decisionOf(it)] = (counts[decisionOf(it)] || 0) + 1; });
+    $('#list-seg').replaceChildren(...['Ready', 'Wait', 'Skip'].map((d) => h('button', { type: 'button', 'aria-pressed': String(want === d), onclick: () => setParams({ decision: d }) }, `${d} (${counts[d] || 0})`)));
+    const items = extras.lists.filter((it) => decisionOf(it) === want);
+    if (!items.length) { box.replaceChildren(h('div', { class: 'empty', text: 'Nothing here.' })); return; }
+    box.replaceChildren(...items.map(listCard));
+  }
+
+  function listCard(it) {
+    const id = it.ID || it.Id || it.id;
+    const status = pick(it, 'Status') || 'To do';
+    const done = /submitted|listed/i.test(status);
+    const where = safeUrl(pick(it, 'Where to submit')) || safeUrl(pick(it, 'Link'));
+    const title = pick(it, 'Submit: title', 'Submit title');
+    const text = pick(it, 'Submit: text', 'Submit text');
+    const rule = pick(it, 'Rule');
+    const steps = h('ol', { class: 'pc-steps' },
+      where ? h('li', {}, h('a', { class: 'btn primary', href: where, target: '_blank', rel: 'noopener' }, 'Open Where to Submit ↗')) : null,
+      title ? h('li', {}, h('span', { class: 'pc-say', text: 'Paste the title (PR title or name field).' }), h('div', { class: 'pc-copy' }, h('button', { class: 'btn', type: 'button', onclick: (e) => copyText(title, e.currentTarget) }, 'Copy Title'), h('span', { class: 'pc-prev', text: firstLine(title) }))) : null,
+      text ? h('li', {}, h('span', { class: 'pc-say', text: 'Paste the entry text, then submit.' }), h('div', { class: 'pc-copy' }, h('button', { class: 'btn', type: 'button', onclick: (e) => copyText(text, e.currentTarget) }, 'Copy Text'), h('span', { class: 'pc-prev', text: firstLine(text) }))) : null);
+    const err = h('p', { class: 'err', 'aria-live': 'polite' });
+    const link = h('input', { type: 'url', name: 'link', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-label': `Link to your submission for ${pick(it, 'Name')}` });
+    link.value = pick(it, 'Submitted link');
+    const btn = h('button', { class: 'btn primary', type: 'submit' }, done ? 'Update Link' : 'Mark as Submitted');
+    const form = h('form', { class: 'pc-done', novalidate: true, onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = '';
+      const href = link.value.trim();
+      if (!safeUrl(href)) { err.textContent = 'Paste the link to your PR, issue or listing, starting with https://.'; link.focus(); return; }
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const r = await fetch(`/api/lists/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Submitted', link: href }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'Couldn’t save.');
+        toast('Marked as submitted.');
+        await loadExtras(true);
+      } catch (e2) { err.textContent = e2.message; } finally { btn.disabled = false; btn.textContent = done ? 'Update Link' : 'Mark as Submitted'; }
+    } }, h('label', { text: done ? 'Your submission' : 'Last step: paste the link to your PR or listing' }), h('div', { class: 'pc-row' }, link, btn), err);
+    const dec = decisionOf(it);
+    return h('article', { class: `post pc${done ? ' is-done' : ''}${dec === 'Skip' ? ' is-skipped' : ''}` },
+      h('div', { class: 'pc-h' },
+        h('div', { style: 'min-width:0' }, h('div', { class: 'meta' }, h('span', { text: pick(it, 'Type') }), pick(it, 'In agency') && /yes|y/i.test(pick(it, 'In agency')) ? h('span', { class: 'pill', text: 'Also on Infrasity’s list' }) : null),
+          h('h3', { text: pick(it, 'Name') || id })),
+        h('span', { class: `pill ${done ? 'posted' : dec === 'Ready' ? 'review' : 'skipped'}`, text: done ? status : dec === 'Ready' ? 'To do' : dec === 'Wait' ? 'Waiting' : 'Skipped' })),
+      dec === 'Ready' && !done ? steps : h('p', { class: 'pc-note', text: firstLine(rule) }),
+      dec === 'Ready' ? form : null,
+      rule ? h('details', { class: 'pc-more' }, h('summary', { text: 'Details: the rule we checked' }), h('div', { class: 'pc-more-b' }, h('p', { class: 'pc-rule', text: rule }), pick(it, 'Notes') ? h('p', { class: 'pc-rule', text: pick(it, 'Notes') }) : null)) : null);
+  }
+
+  function renderIssues() {
+    const box = $('#issue-items');
+    if (!extras) { loadExtras(); box.replaceChildren(h('div', { class: 'skel', style: 'height:120px' })); return; }
+    if (!extras.issues || !extras.issues.length) { notYet(box, 'Issue drafts'); return; }
+    box.replaceChildren(...extras.issues.map((is) => {
+      const labels = (is.labels || []).join(',');
+      const href = `https://github.com/trina-app/trina-ax/issues/new?title=${enc(is.title)}&body=${enc(is.body_markdown || '')}&labels=${enc(labels)}`;
+      return h('article', { class: 'post pc' },
+        h('div', { class: 'pc-h' }, h('div', { style: 'min-width:0' }, h('div', { class: 'meta' }, ...(is.labels || []).map((l) => h('span', { class: 'pill', text: l })), is.estimate ? h('span', { text: `· about ${is.estimate}` }) : null), h('h3', { text: is.title })), h('span', { class: 'pill review', text: 'Draft' })),
+        h('ol', { class: 'pc-steps' },
+          h('li', {}, h('span', { class: 'pc-say', text: 'Read the draft under Details. Change anything that’s wrong.' })),
+          h('li', {}, h('a', { class: 'btn primary', href, target: '_blank', rel: 'noopener' }, 'Open on GitHub with Everything Filled In ↗')),
+          h('li', {}, h('span', { class: 'pc-say', text: 'Press “Submit new issue” on GitHub.' }))),
+        h('details', { class: 'pc-more' }, h('summary', { text: `Details: the issue text${is.files && is.files.length ? ` · ${is.files.length} file${is.files.length > 1 ? 's' : ''}` : ''}` }),
+          h('div', { class: 'pc-more-b' }, h('div', { class: 'field' }, h('div', { class: 'field-h' }, h('span', { text: 'Issue text' }), h('button', { class: 'btn sm', type: 'button', onclick: (e) => copyText(is.body_markdown || '', e.currentTarget) }, 'Copy')), h('pre', { text: is.body_markdown || '' })))));
+    }));
+  }
+
+  function drawAI() {
+    const box = $('#ai');
+    if (!box) return;
+    const ai = extras && extras.aiMentions;
+    if (!ai) {
+      box.replaceChildren(h('p', { class: 'sub', text: 'No AI check has run yet. Once a week the tracker asks AI assistants the questions buyers ask (like “best shared AI workspace for teams”) and records whether they mention Trina AX or a competitor.' }));
+      return;
+    }
+    const s = ai.summary || {};
+    $('#ai-hint').textContent = `Checked ${day(ai.date)}`;
+    const rates = s.engines || s.by_engine || s.mention_rate || {};
+    const sov = s.share_of_voice || s.shareOfVoice || {};
+    const gaps = s.gaps || [];
+    const engineRows = Object.entries(rates).map(([eng, v]) => {
+      const rate = typeof v === 'number' ? v : (v.mention_rate ?? v.mentionRate ?? (v.total ? v.mentioned / v.total : 0));
+      const tot = typeof v === 'object' ? (v.total ?? v.answers) : null;
+      const detail = tot != null ? `${v.mentioned ?? 0} of ${tot} answers` : '';
+      return h('div', { class: 'chan' }, h('div', { class: 'row' }, h('span', { class: 'name', text: ({ claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', perplexity: 'Perplexity' })[eng] || eng }), h('span', { class: 'num', text: `${Math.round(rate * 100)}% mention us${detail ? ` · ${detail}` : ''}` })), h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(2, rate * 100)}%` })));
+    });
+    const sovRows = Object.entries(sov).sort((a, b) => b[1] - a[1]);
+    const maxS = Math.max(1, ...sovRows.map((r) => r[1]));
+    const skipped = Object.entries(ai.skipped || {});
+    box.replaceChildren(h('div', { class: 'grid2', style: 'margin:0' },
+      h('div', {}, h('p', { class: 'hint', style: 'margin-bottom:8px', text: 'How often each assistant mentions Trina AX' }), ...(engineRows.length ? engineRows : [h('p', { class: 'sub', text: 'No engine results yet.' })]),
+        skipped.length ? h('p', { class: 'hint', style: 'margin-top:8px', text: `Not checked yet: ${skipped.map(([e]) => e).join(', ')} (needs an API key).` }) : null),
+      h('div', {}, h('p', { class: 'hint', style: 'margin-bottom:8px', text: 'Who gets mentioned (answers that name each)' }),
+        ...sovRows.map(([name, n]) => h('div', { class: 'chan' }, h('div', { class: 'row' }, h('span', { class: 'name', text: name }), h('span', { class: 'num', text: `${n}` })), h('div', { class: 'bar' }, h('i', { style: `width:${(n / maxS) * 100}%;${/trina/i.test(name) ? '' : 'background:#C9CCD3'}` })))))),
+      gaps.length ? h('details', { class: 'pc-more', style: 'margin-top:10px' }, h('summary', { text: `${gaps.length} question${gaps.length > 1 ? 's' : ''} where competitors are mentioned and we aren’t` }),
+        h('div', { class: 'pc-more-b' }, ...gaps.slice(0, 15).map((g) => h('p', { class: 'pc-rule', text: typeof g === 'string' ? g : `${g.prompt || g.prompt_id}${g.engine ? ` (${g.engine})` : ''}${g.competitors ? ` · ${[].concat(g.competitors).join(', ')}` : ''}` })))) : null);
+  }
+
+  // ---------- report ----------
+  function reportData() {
+    const posts = data ? data.posts : [];
+    const live = posts.filter((p) => p.status !== 'Skipped');
+    const t0 = posts.reduce((m, p) => (p.date && (!m || p.date < m) ? p.date : m), '');
+    const g = results && results.github;
+    return { posts, live, t0, g, ai: extras && extras.aiMentions, lists: (extras && extras.lists) || [], issues: (extras && extras.issues) || [], hn: (results && results.hn) || [], ga: results && results.ga4 };
+  }
+
+  function renderReport() {
+    const box = $('#report');
+    if (!data || !results || !extras) {
+      if (!results) loadResults(); if (!extras) loadExtras();
+      box.replaceChildren(h('div', { class: 'skel', style: 'height:200px' }));
+      return;
+    }
+    const d = reportData();
+    $('#report-sub').textContent = d.t0 ? `From launch day, ${longDayFmt.format(new Date(d.t0 + 'T00:00:00Z'))}, to today (${phase(data.today)}).` : 'Everything to date.';
+    const posted = d.live.filter((p) => p.status === 'Posted');
+    const since = d.g && d.t0 ? d.g.starsByDay.filter((x) => x.date >= d.t0).reduce((a, x) => a + x.count, 0) : 0;
+    const ready = d.lists.filter((it) => decisionOf(it) === 'Ready');
+    const submitted = d.lists.filter((it) => /submitted|listed/i.test(pick(it, 'Status')));
+    const sec = (title, ...kids) => h('section', { class: 'card', style: 'margin-bottom:16px' }, h('div', { class: 'card-h' }, h('h2', { text: title })), ...kids);
+    const kv = (rows) => h('div', { class: 'kv' }, ...rows.flatMap(([k, v]) => [h('span', { class: 'k', text: k }), h('span', { class: 'v', text: v })]));
+    box.replaceChildren(
+      sec('Summary', kv([
+        ['Posts out', `${posted.length} of ${d.live.length} planned`],
+        ['GitHub stars', d.g ? `${nf.format(d.g.stars)} (+${nf.format(since)} since launch)` : 'Not loaded'],
+        ['Repo visitors (14 days)', d.g ? `${nf.format(d.g.views14.uniques)} people, ${nf.format(d.g.views14.count)} views` : 'Not loaded'],
+        ['Hacker News mentions', String(d.hn.length)],
+        ['AI mentions', d.ai ? aiLine(d.ai) : 'Not checked yet'],
+        ['Lists & directories', d.lists.length ? `${submitted.length} submitted, ${ready.length} ready, ${d.lists.length} researched` : 'Research not finished'],
+        ['Good first issues', d.issues.length ? `${d.issues.length} drafted for review` : 'Not drafted yet'],
+        ['Website traffic (GA4)', d.ga && d.ga.connected ? 'Connected' : 'Not connected: the site has no GA4 tag yet'],
+      ])),
+      sec('Posts', h('div', {}, ...d.posts.map((p) => h('div', { class: 'srow rrow', style: 'margin:0;cursor:default' }, h('span', { class: 't', text: day(p.date) }), h('span', { class: 'c', text: `${p.channel} · ${p.where}` }), h('span', { class: 'p', text: person(p) }), safeUrl(p.link) ? h('a', { href: p.link, target: '_blank', rel: 'noopener', class: 'pill posted' }, 'Posted ↗') : pill(p))))),
+      d.g ? sec('Visitors by Channel (GitHub, 14 days)', kv(d.g.channels.map((c) => [c.channel, `${nf.format(c.uniques)} ${c.uniques === 1 ? 'person' : 'people'}, ${nf.format(c.views)} views`]))) : null,
+    );
+  }
+
+  function aiLine(ai) {
+    const s = ai.summary || {};
+    const rates = s.engines || s.by_engine || s.mention_rate || {};
+    const parts = Object.entries(rates).map(([e, v]) => `${({ claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', perplexity: 'Perplexity' })[e] || e} ${Math.round((typeof v === 'number' ? v : (v.mention_rate ?? v.mentionRate ?? (v.total ? v.mentioned / v.total : 0))) * 100)}%`);
+    return parts.length ? `${parts.join(', ')} of answers mention us (${day(ai.date)})` : `Checked ${day(ai.date)}`;
+  }
+
+  function reportMarkdown() {
+    const d = reportData();
+    const posted = d.live.filter((p) => p.status === 'Posted');
+    const since = d.g && d.t0 ? d.g.starsByDay.filter((x) => x.date >= d.t0).reduce((a, x) => a + x.count, 0) : 0;
+    const L = [];
+    L.push(`# Trina AX launch report (${day(d.t0)} to ${day(data.today)})`, '');
+    L.push(`- **Posts out:** ${posted.length} of ${d.live.length} planned`);
+    if (d.g) L.push(`- **GitHub stars:** ${d.g.stars} (+${since} since launch)`, `- **Repo visitors, last 14 days:** ${d.g.views14.uniques} people, ${d.g.views14.count} views`);
+    L.push(`- **Hacker News mentions:** ${d.hn.length}`, `- **AI mentions:** ${d.ai ? aiLine(d.ai) : 'not checked yet'}`);
+    if (d.lists.length) L.push(`- **Lists & directories:** ${d.lists.filter((it) => /submitted|listed/i.test(pick(it, 'Status'))).length} submitted, ${d.lists.filter((it) => decisionOf(it) === 'Ready').length} ready, ${d.lists.length} researched`);
+    if (d.issues.length) L.push(`- **Good first issues:** ${d.issues.length} drafted`);
+    L.push('', '## Posts', '');
+    d.posts.forEach((p) => L.push(`- ${day(p.date)} · ${p.channel} (${p.where}) · ${person(p)} · ${p.status}${safeUrl(p.link) ? ` · ${p.link}` : ''}`));
+    if (d.g) { L.push('', '## Visitors by channel (GitHub, 14 days)', ''); d.g.channels.forEach((c) => L.push(`- ${c.channel}: ${c.uniques} people, ${c.views} views`)); }
+    return L.join('\n');
+  }
+
+  $('#report-copy').addEventListener('click', (e) => { if (data && results && extras) copyText(reportMarkdown(), e.currentTarget); else toast('The report is still loading. Try again in a moment.', true); });
+
   // ---------- events ----------
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="?"]');
@@ -535,4 +731,5 @@
 
   render();
   load();
+  loadExtras();
 })();
