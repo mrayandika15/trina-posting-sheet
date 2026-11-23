@@ -81,5 +81,13 @@ class Layout(unittest.TestCase):
         self.assertTrue(any(r[9] == "Skipped" and "Bans AI-made" in r[4] for r in rows))
 
 
+class Unescape(unittest.TestCase):
+    def test_literal_newlines_become_real(self):
+        p = ps.unescape({"title": "T", "first_comment": "a\\nb", "link": "", "before_posting": "",
+                         "parts": [{"label": "1", "text": "x\\n\\ny"}]})
+        self.assertEqual(p["first_comment"], "a\nb")
+        self.assertEqual(p["parts"][0]["text"], "x\n\ny")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F7F8">
+<meta name="color-scheme" content="light">
+<title>Launch Tracker · Trina AX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111'/%3E%3Cpath d='M9 22l5-12 3 7 2-4 4 9' stroke='%2337D67A' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="side" aria-label="Main">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="8" fill="#111"/><path d="M9 22l5-12 3 7 2-4 4 9" stroke="#37D67A" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span><b translate="no">Trina AX</b><small>Launch Tracker</small></span>
+    </div>
+
+    <nav class="nav">
+      <p class="nav-h">Tracker</p>
+      <a href="?view=overview" data-nav="overview"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10.5 10 4l7 6.5M5 9v7h10V9"/></svg>Overview</a>
+      <a href="?view=posts" data-nav="posts"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 4h12v12H4zM7 8h6M7 11h6M7 14h3"/></svg>Posts<span class="count" id="nav-open" aria-label="open posts"></span></a>
+      <p class="nav-h">People</p>
+      <div id="nav-people"></div>
+      <p class="nav-h">Sheet</p>
+      <a id="sheet-link" href="#" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 3h8l4 4v10H4zM12 3v4h4M7 11h6M7 14h6"/></svg>Open Google Sheet<span class="ext" aria-hidden="true">↗</span></a>
+    </nav>
+
+    <div class="sync">
+      <span id="sync-text" aria-live="polite">Loading…</span>
+      <button class="btn ghost sm" id="refresh" type="button">Refresh</button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="top">
+      <div class="crumb" id="crumb">Overview</div>
+      <label class="search">
+        <span class="sr">Search posts</span>
+        <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="m13.5 13.5 3 3"/></svg>
+        <input id="q" name="q" type="search" placeholder="Search posts…" autocomplete="off" spellcheck="false">
+      </label>
+      <span class="viewer" id="viewer" title="You are signed in through Tailscale"></span>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section id="view-overview" aria-labelledby="h-overview">
+        <div class="page-head">
+          <div>
+            <h1 id="h-overview">Launch Overview</h1>
+            <p class="sub" id="ov-sub">Planned posts vs. posted, from the posting sheet.</p>
+          </div>
+          <a class="btn primary" href="?view=posts&amp;status=open">View Open Posts</a>
+        </div>
+
+        <div class="strip" id="kpis" aria-live="polite"></div>
+
+        <div class="grid2">
+          <section class="card" aria-labelledby="h-next">
+            <div class="card-h"><h2 id="h-next">Next Up</h2><span class="hint">Earliest post not out yet</span></div>
+            <div id="next"></div>
+          </section>
+          <section class="card" aria-labelledby="h-people">
+            <div class="card-h"><h2 id="h-people">By Person</h2><span class="hint">Posted of planned</span></div>
+            <div id="people"></div>
+          </section>
+        </div>
+
+        <section class="card" aria-labelledby="h-sched">
+          <div class="card-h"><h2 id="h-sched">Schedule</h2><span class="hint">All times KST</span></div>
+          <div id="schedule"></div>
+        </section>
+      </section>
+
+      <section id="view-posts" aria-labelledby="h-posts" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="h-posts">Posts</h1>
+            <p class="sub">Copy each part, paste it on the platform from your own account, then save the live link here.</p>
+          </div>
+        </div>
+        <div class="filters" role="group" aria-label="Filters">
+          <div class="seg" id="who-seg" role="group" aria-label="Who posts"></div>
+          <label class="select">
+            <span class="sr">Status</span>
+            <select id="status-filter" name="status">
+              <option value="">All Statuses</option>
+              <option value="open">Not Posted Yet</option>
+              <option value="To review">To Review</option>
+              <option value="Approved">Approved</option>
+              <option value="Posted">Posted</option>
+              <option value="Skipped">Skipped</option>
+            </select>
+          </label>
+        </div>
+        <div id="post-list" class="post-list"></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

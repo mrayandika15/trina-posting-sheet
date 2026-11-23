@@ -167,7 +167,16 @@ def draft(ch: dict, rules: dict, context: str, system: str, model: str | None) -
                           + "\n- ".join(errs) + "\n\nPrevious draft:\n" + json.dumps(post, ensure_ascii=False),
                           POST_SCHEMA, model)
         errs = lint(ch, post)
+    post = unescape(post)
     post["lint"] = errs
+    return post
+
+
+def unescape(post: dict) -> dict:
+    """The model sometimes returns a literal backslash-n inside JSON strings; people would paste it as text."""
+    fix = lambda s: s.replace("\\n", "\n") if isinstance(s, str) else s  # noqa: E731
+    post = {k: fix(v) for k, v in post.items()}
+    post["parts"] = [{k: fix(v) for k, v in p.items()} for p in post.get("parts", [])]
     return post
 
 
@@ -293,7 +302,8 @@ def plan_rows(data: dict, refs: dict[str, str]) -> list[list[str]]:
             task, done, status = (f"{c['time_kst']} KST: answer Show HN comments for the first 3-4 hours, using the reply kit in Posts.",
                                   "Every comment in the first 3-4 hours answered", "To review")
         else:
-            task, done, status = (f"{c['time_kst']} KST: {r['format']} in {c['where']}. Copy from Posts ({c['id']}).",
+            how = "Post" if r["format"].strip().lower() == "post" else r["format"].rstrip(".")
+            task, done, status = (f"{c['time_kst']} KST: {how} on {c['platform']} ({c['where']}). Copy it from the Posts tab or the Launch Tracker app.",
                                   "Posted; link and date filled in Posts", "To review")
         add(c["day"], c["workstream"], task, c["who"], r["why"], src_for(p, refs), done, status, c["id"])
     add(7, "Report", "Fill Published link and date for every posted row; note comments, upvotes and issues raised.",

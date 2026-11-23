@@ -63,3 +63,17 @@ posts must say we built it.
 ```bash
 python3 -m unittest discover -s tests
 ```
+
+## Launch Tracker app
+
+A small web app on top of the sheet: an overview (posted vs. planned, overdue, next up, by
+person, schedule) and a Posts view where each person copies the text with one click, posts it
+from their own account, then saves the status and live link back to the sheet.
+
+- Code: `app/server.py` (Python standard library + `gws`) and `app/static/`.
+- Runs under launchd (`~/Library/LaunchAgents/com.potenlab.launch-tracker.plist`) on
+  `127.0.0.1:8791`, published tailnet-only with `tailscale serve --bg --https=8790 http://127.0.0.1:8791`.
+- URL: https://potenlab-macbookpro.tail38376d.ts.net:8790
+- It writes only Status, Published link, Published date and Notes. Every save is logged with the
+  Tailscale user in `app/data/changes.log`.
+- Restart: `launchctl kickstart -k gui/$(id -u)/com.potenlab.launch-tracker`.
