@@ -31,8 +31,8 @@ from automation.policy import CONFIG, ROOT, base_id, route
 ENV_FILE = Path("~/.config/trina-launch/env").expanduser()
 ENV_KEY = "TRINA_ROOM_WEBHOOK_URL"
 NOTIFIED_FILE = ROOT / "app" / "data" / "automation" / "notified.json"
-SHEET_ID = "1QEUztXdCRNI19CRWGCVRcKKZ1qh6UxNRuMYsfiAIlxY"
-SHEET_URL = "https://docs.google.com/spreadsheets/d/1QEUztXdCRNI19CRWGCVRcKKZ1qh6UxNRuMYsfiAIlxY/edit"
+SHEET_ID = CONFIG["sheet_id"]
+SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit"
 KST = dt.timezone(dt.timedelta(hours=9))
 
 TITLE_MAX = 200
@@ -44,7 +44,7 @@ REPEAT_DAYS = 3
 
 POSTED = {"posted", "published"}
 QUIET = {"skipped", "retired", "disabled", "dry_run", "dry-run", "not_due", "pending", "already_posted"}
-DONE_ROW = {"Posted", "Skipped"}
+DONE_ROW = {"Posted", "Skipped", "Draft"}
 OPEN_LIST = {"", "To do"}
 TOKEN_RE = re.compile(r"tax_in_[A-Za-z0-9_-]+")
 SLACK_TOKEN_RE = re.compile(r"<[^<>|\s]+(?:\|[^<>]*)?>")
@@ -164,7 +164,7 @@ def send_card(title: str, text: str, link: Optional[str] = None, thread: Optiona
 
 
 def sheet_link(post_id: str) -> str:
-    return f"{SHEET_URL}#gid=1"
+    return SHEET_URL
 
 
 def _today() -> dt.date:
@@ -358,12 +358,18 @@ def _save_state(state: dict) -> None:
         raise
 
 
+def plan_values(read: Callable[[str], list]) -> list:
+    from automation import plan
+    values = read(plan.RANGE)
+    return plan.to_engine(values) if values and values[0] == plan.HEADER else values
+
+
 def notify_human_queue(sender: Optional[Sender] = None, dry_run: bool = False, today: Optional[dt.date] = None,
                        reader: Optional[Callable[[str], list]] = None) -> dict:
     """Send what people must do today. Each card is recorded right after it is delivered, so a crash cannot repeat it."""
     day = today or _today()
     read = reader or _gws_values
-    post_values, list_values = read("Posts!A1:P"), read("Lists!A1:M200")
+    post_values, list_values = plan_values(read), read("Lists!A1:M200")
     if dry_run:
         state = _load_state()
         cards = [i for i in queue_items(post_values, list_values, day) if should_send(state.get(i["key"]), i, day)]

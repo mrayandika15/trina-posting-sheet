@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 from postsheet import BANNED, ROOT, TODAY, ask_claude, gws
 
 OUT = ROOT / "config" / "lists.json"
-SHEET_ID = "1QEUztXdCRNI19CRWGCVRcKKZ1qh6UxNRuMYsfiAIlxY"
+SHEET_ID = json.loads((Path(__file__).resolve().parent / "config" / "automation.json").read_text())["sheet_id"]
 TAB = "Lists"
 AGENCY_SHEET = "1zqW1zaoE3HJoFChCKZdYQJxpRgG_IyAtqljzM5S9BDA"
 AGENCY_RANGE = "'For launch - 30 list'!A1:N80"

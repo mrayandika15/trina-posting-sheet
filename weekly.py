@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import postsheet as ps
+from automation import plan
 
 ROOT = ps.ROOT
 KST = ps.KST
@@ -29,7 +30,7 @@ REPO = "trina-app/trina-ax"
 REPO_URL = f"https://github.com/{REPO}"
 RELEASES_URL = f"{REPO_URL}/releases"
 CHANGELOG = Path("~/potenlab/trina-ax/CHANGELOG.md").expanduser()
-SHEET_ID = "1QEUztXdCRNI19CRWGCVRcKKZ1qh6UxNRuMYsfiAIlxY"
+SHEET_ID = json.loads((Path(__file__).resolve().parent / "config" / "automation.json").read_text())["sheet_id"]
 TIME = "10:00"
 RULE_CHECK = "Weekly update. Check the release notes are right before posting."
 MAX_NOTES = 6000  # chars per release body / changelog section sent to Claude
@@ -227,7 +228,7 @@ def build_rows(monday: dt.date, drafts: dict[str, dict], link: str, existing: se
 
 
 def sheet_ids(sid: str) -> set[str]:
-    vals = ps.gws("sheets", "spreadsheets", "values", "get", params={"spreadsheetId": sid, "range": "Posts!A:A"}).get("values", [])
+    vals = ps.gws("sheets", "spreadsheets", "values", "get", params={"spreadsheetId": sid, "range": f"'{plan.TAB}'!{plan.col('ID')}:{plan.col('ID')}"}).get("values", [])
     return {r[0] for r in vals if r}
 
 
@@ -279,14 +280,14 @@ def cmd_run(a) -> int:
     if skipped:
         log(f"already in the sheet, skipped: {', '.join(skipped)}")
     if a.dry_run:
-        print(f"\n=== Would append {len(rows)} row(s) to Posts in {a.sheet_id} ===")
+        print(f"\n=== Would append {len(rows)} row(s) to the Content Plan in {a.sheet_id} ===")
         for r in rows:
             print(json.dumps(dict(zip(ps.POSTS_HEADER, r)), ensure_ascii=False))
         return 0
     if rows:
         ps.gws("sheets", "spreadsheets", "values", "append",
-               params={"spreadsheetId": a.sheet_id, "range": "Posts!A1", "valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"},
-               body={"values": rows})
+               params={"spreadsheetId": a.sheet_id, "range": plan.RANGE, "valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"},
+               body={"values": [plan.from_weekly(r, dt.date.fromisoformat(r[1]).strftime("%a")) for r in rows]})
     log(f"appended {len(rows)} row(s): {', '.join(r[0] for r in rows) or '-'}")
     print(f"https://docs.google.com/spreadsheets/d/{a.sheet_id}/edit")
     return 1 if any(d["lint"] for d in drafts.values()) or len(drafts) < len(CHANNELS) else 0

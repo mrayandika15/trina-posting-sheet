@@ -89,3 +89,7 @@ and Threads (trina.team.ax). LinkedIn stays a human item until it is added to `e
 - Daily card for human work: `python3 -m automation.notify queue [--dry-run]`.
 - Secrets live in `~/.config/trina-launch/env`, never in this repo.
 - launchd uses this Mac's clock (WIB): 07:00 AI check, 07:30 weekly drafts, 08:00 publish on Mondays = 09:00, 09:30, 10:00 KST.
+
+## Content plan
+
+The working sheet is **Trina AX Content Plan** (`sheet_id` in `config/automation.json`): This Week, Content Plan, Calendar, Pillars and Lists. Weekly posts append to Content Plan. `Draft` rows are not sent to people until set to `To review`.

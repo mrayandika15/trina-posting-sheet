@@ -21,7 +21,9 @@ import weekly
 from automation import channels, policy, state
 
 KST = dt.timezone(dt.timedelta(hours=9))
-SHEET_ID = weekly.SHEET_ID
+SHEET_ID = policy.CONFIG["sheet_id"]
+from automation import plan  # noqa: E402
+
 H_ID, H_DATE, H_TIME, H_CHANNEL = "ID", "Date (KST)", "Time (KST)", "Channel"
 H_TITLE, H_BODY, H_COMMENT = "Title (paste)", "Body (paste)", "Comment under the post (paste)"
 H_RULE, H_STATUS, H_LINK = "Rule check before posting", "Status", "Published link"
@@ -109,9 +111,8 @@ def decide(row: dict, entry: dict | None, now: dt.datetime) -> tuple[str, str]:
 
 def read_rows() -> list[dict]:
     values = ps.gws("sheets", "spreadsheets", "values", "get",
-                    params={"spreadsheetId": SHEET_ID, "range": "Posts!A:P"}).get("values", [])
-    if not values or values[0] != ps.POSTS_HEADER:
-        raise RuntimeError("Posts header does not match postsheet.POSTS_HEADER; refusing to run")
+                    params={"spreadsheetId": SHEET_ID, "range": plan.RANGE}).get("values", [])
+    values = plan.to_engine(values)
     rows = []
     for n, raw in enumerate(values[1:], 2):
         if raw and raw[0]:
@@ -126,8 +127,7 @@ def write_back(post_id: str, url: str, day: str) -> None:
     if len(matches) != 1:
         raise RuntimeError(f"{post_id}: found {len(matches)} rows, not writing")
     n = matches[0]["_row"]
-    first, last = ps.POSTS_HEADER.index(H_STATUS), ps.POSTS_HEADER.index("Published date")
-    rng = f"Posts!{chr(65 + first)}{n}:{chr(65 + last)}{n}"
+    rng = f"'{plan.TAB}'!{plan.col('Status')}{n}:{plan.col('Posted on')}{n}"
     ps.gws("sheets", "spreadsheets", "values", "update",
            params={"spreadsheetId": SHEET_ID, "range": rng, "valueInputOption": "RAW"},
            body={"values": [["Posted", url, day]]})

@@ -139,7 +139,7 @@ class NotifyRun(Base):
         self.assertIn("https://x.com/1", log["text"])
         self.assertIn("Threads", log["text"])
         self.assertEqual(len(alerts), 4)
-        self.assertTrue(alerts[0]["link"].endswith("#gid=1"))
+        self.assertTrue(alerts[0]["link"].endswith("/edit"))
         self.assertIn("Owner: Raka", alerts[0]["text"])
         self.assertNotIn("@", alerts[0]["text"])
         self.assertIn("copy me", alerts[0]["text"])
@@ -163,7 +163,7 @@ class NotifyRun(Base):
 
 class Queue(Base):
     def values(self, posts=None, lists=None):
-        data = {"Posts": [POST_HEAD] + (posts if posts is not None else [post("reddit-a", "2026-11-23")]),
+        data = {"'Content Plan'": [POST_HEAD] + (posts if posts is not None else [post("reddit-a", "2026-11-23")]),
                 "Lists": [LIST_HEAD] + (lists or [])}
         return lambda tab: data[tab.split("!")[0]]
 
@@ -180,7 +180,7 @@ class Queue(Base):
         self.assertEqual(len(fake.cards), 1)
         self.assertIn("(hn)", fake.cards[0]["title"])
         self.assertIn("2 parts open", fake.cards[0]["text"])
-        self.assertTrue(fake.cards[0]["link"].endswith("#gid=1"))
+        self.assertTrue(fake.cards[0]["link"].endswith("/edit"))
 
     def test_lists_are_one_summary(self):
         lists = [listing(i) for i in range(24)] + [listing(90, "Wait", "Waiting"), listing(91, "Ready", "Submitted")]
