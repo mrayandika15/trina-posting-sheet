@@ -33,6 +33,7 @@ Needs `claude` (logged in) and `gws` on PATH. `gws` uses `GOOGLE_WORKSPACE_CLI_C
 | **Posts** | ID · Date · Time · Channel · Where · Format · Who posts · Title (paste) · Body (paste) · Comment under the post (paste) · Rule check before posting · Source · Status · Published link · Published date · Notes | "OPs" + "Reddit" |
 | **Sources** | Ref · Source · What it supports · Strength and caveats | "Sources" |
 | **How to post** | Steps and rules for the person posting | — |
+| **Tracker** (first tab) | A live mirror of Posts, read by the launch tracker dashboard. Don't edit it; edit Posts | — |
 
 Status: To review → Approved → Posted (row turns green) or Skipped (greyed). A red rule check
 means `FIX FIRST` (an automatic check failed), `NOT VERIFIED` (the agent couldn't read the rules

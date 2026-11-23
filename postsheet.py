@@ -370,6 +370,24 @@ def status_rules(sheet_id: int, header_row: int, status_col: int, check_col: int
     return reqs
 
 
+TRACKER_FORMULA = '=QUERY(Posts!A1:O,"select A,B,C,D,E,G,M,N,O where A is not null",1)'
+
+
+def add_tracker(sid: str) -> None:
+    """First tab, read by the launch tracker dashboard: a live mirror of Posts (CSV export reads the first tab only)."""
+    gws("sheets", "spreadsheets", "batchUpdate", params={"spreadsheetId": sid}, body={"requests": [
+        {"addSheet": {"properties": {"sheetId": 9, "title": "Tracker", "index": 0, "gridProperties": {"frozenRowCount": 1},
+                                     "tabColorStyle": {"rgbColor": {"red": .22, "green": .93, "blue": .42}}}}},
+    ]})
+    gws("sheets", "spreadsheets", "values", "update",
+        params={"spreadsheetId": sid, "range": "Tracker!A1", "valueInputOption": "USER_ENTERED"},
+        body={"values": [[TRACKER_FORMULA]]})
+    gws("sheets", "spreadsheets", "batchUpdate", params={"spreadsheetId": sid}, body={"requests":
+        col_widths(9, [140] * 9) + [{"repeatCell": {"range": {"sheetId": 9, "startRowIndex": 0, "endRowIndex": 1},
+                                                    "cell": {"userEnteredFormat": {"textFormat": {"bold": True}}},
+                                                    "fields": "userEnteredFormat.textFormat"}}]})
+
+
 def cmd_push(a) -> None:
     data = json.loads(OUT.read_text())
     if a.sheet_id:  # append only what is new; never touch rows people edited
@@ -420,6 +438,7 @@ def cmd_push(a) -> None:
                 + col_widths(2, [60, 420, 380, 380]) + header_fmt(2, 2)
                 + col_widths(3, [900]))
         gws("sheets", "spreadsheets", "batchUpdate", params={"spreadsheetId": sid}, body={"requests": reqs})
+        add_tracker(sid)
         print(f"created sheet: {len(plan) - 3} plan rows, {len(post_rows(data, refs))} post rows, {len(src)} sources", file=sys.stderr)
     print(f"https://docs.google.com/spreadsheets/d/{sid}/edit")
 
