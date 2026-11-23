@@ -2,8 +2,8 @@
 
 An agent researches each channel's current rules, drafts the launch posts, and lays everything
 out in a Google Sheet in the same format Infrasity uses (Plan · Posts · Sources · How to post).
-People review the rows, then copy and paste them into the platform themselves.
-**Nothing here posts anything.**
+Human channels (Hacker News, Reddit, GeekNews, lists, issues) stay copy-and-paste. Weekly posts on the brand
+accounts publish automatically; see "Automatic publishing" below.
 
 ```
 channels.json ─> 1. research (WebFetch/WebSearch: live rules) ─> post / adapt / skip
@@ -94,3 +94,14 @@ Install: `cp deploy/*.plist ~/Library/LaunchAgents/` then `launchctl bootstrap g
   read-only gws login in `~/.config/gws-ga-readonly`, whose Google account is a Viewer on the property. Re-login:
   `GOOGLE_WORKSPACE_CLI_CONFIG_DIR=~/.config/gws-ga-readonly GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file gws auth login --scopes https://www.googleapis.com/auth/analytics.readonly`.
 - **GitHub**: `gh` (stars, traffic, releases). Hacker News: public API, no login.
+
+## Automatic publishing
+
+`automation/` publishes only rows where `automation.policy.route()` returns `auto`: weekly posts on X (@trina_ax),
+Threads (trina.team.ax) and Discord. LinkedIn stays a human item until it is added to `enabled_channels`.
+
+- Run: `python3 -m automation.publisher run` rehearses (fills the composer, never presses Post). `--live` publishes, and only from `first_live_date` in `config/automation.json`.
+- Each post gets one attempt. Failed, unknown or missed posts go to a person through a Trina AX card and the tracker's Needs You page.
+- Daily card for human work: `python3 -m automation.notify queue [--dry-run]`.
+- Secrets live in `~/.config/trina-launch/env`, never in this repo.
+- launchd uses this Mac's clock (WIB): 07:00 AI check, 07:30 weekly drafts, 08:00 publish on Mondays = 09:00, 09:30, 10:00 KST.

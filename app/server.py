@@ -16,6 +16,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,9 +24,12 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import unquote, urlparse
 
-import metrics
-
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import metrics  # noqa: E402
+from automation import policy  # noqa: E402
+
 STATIC = HERE / "static"
 LOG = HERE / "data" / "changes.log"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -105,6 +109,155 @@ def group(rows: list[dict]) -> list[dict]:
 
 REPO_ROOT = HERE.parent
 LIST_STATUSES = ["To do", "Submitted", "Listed", "Waiting", "Skipped"]
+
+# ---------- who handles each post ----------
+AUTO_NEEDS_HUMAN = ("unknown", "needs_human", "failed", "missed")  # most cautious first
+AUTO_PUBLISHED = ("published", "posted")
+HUMAN_REASONS = {
+    "failed": {"title": "The automatic post failed",
+               "what": "The automation tried to publish this post and the platform did not accept it.",
+               "action": "Copy the text, post it from the account, then paste the link below."},
+    "needs_human": {"title": "The automation needs a person",
+                    "what": "The automation stopped before publishing because this post needs a person.",
+                    "action": "Copy the text, post it from the account, then paste the link below."},
+    "unknown": {"title": "This post may already be live",
+                "what": "The automation could not confirm whether this post went out.",
+                "action": "Check the account first; it may already be live. If it is, paste its link below. "
+                          "Post it only if it is not there."},
+    "missed": {"title": "The scheduled run missed this post",
+               "what": "The automatic run did not publish this post at its scheduled time.",
+               "action": "Copy the text, post it from the account, then paste the link below."},
+}
+PLATFORM_URLS = {"LinkedIn": "https://www.linkedin.com/feed/", "Discord": "https://discord.com/app"}
+STALE_PUBLISHING = dt.timedelta(minutes=60)
+_state_good: dict = {}
+
+
+def state_file() -> Path:
+    override = os.environ.get("AUTOMATION_STATE_FILE")
+    return Path(override) if override else policy.STATE_FILE
+
+
+def read_state() -> tuple:
+    """Return (entries, ok). A missing file is empty; a partly written one keeps the last good read."""
+    global _state_good
+    try:
+        raw = json.loads(state_file().read_text())
+        if not isinstance(raw, dict):
+            raise ValueError("state is not an object")
+    except FileNotFoundError:
+        _state_good = {}
+        return {}, True
+    except (OSError, ValueError):
+        return _state_good, False
+    _state_good = raw
+    return raw, True
+
+
+def entry_status(entry: dict, now: dt.datetime) -> str:
+    """A row left in `publishing` means a run died mid-post, so its outcome is unknown."""
+    status = str(entry.get("status") or "").strip().lower()
+    if status != "publishing":
+        return status
+    try:
+        at = dt.datetime.fromisoformat(str(entry.get("at")))
+        at = at if at.tzinfo else at.replace(tzinfo=KST)
+    except ValueError:
+        return "unknown"
+    return "unknown" if now - at > STALE_PUBLISHING else status
+
+
+def automation_entry(post: dict, state: dict, now: Optional[dt.datetime] = None) -> Optional[dict]:
+    """The post's state entry. For a multi-part post, the part that most needs attention wins."""
+    now = now or dt.datetime.now(KST)
+    keys = [post["id"]] + [part["id"] for part in post.get("parts", [])]
+    found = [state[k] for k in keys if isinstance(state.get(k), dict)]
+    if not found:
+        return None
+    norm = lambda e: entry_status(e, now)  # noqa: E731
+    entry = next((e for s in AUTO_NEEDS_HUMAN for e in found if norm(e) == s), found[0])
+    url = entry.get("url")
+    error = entry.get("error")
+    return {"status": norm(entry), "url": url if isinstance(url, str) and re.match(r"^https?://\S+$", url) else "",
+            "at": str(entry.get("at") or ""), "error": str(error)[:300] if error else ""}
+
+
+def platform_url(channel: str) -> str:
+    account = policy.CONFIG.get("accounts", {}).get(channel)
+    if channel == "X" and account:
+        return f"https://x.com/{account}"
+    if channel == "Threads" and account:
+        return f"https://www.threads.net/@{account}"
+    return PLATFORM_URLS.get(channel, "")
+
+
+def annotate(posts: list, state: Optional[dict] = None) -> list:
+    """Add route, automation, and whether a person has to step in."""
+    if state is None:
+        state = read_state()[0]
+    for p in posts:
+        p["route"] = policy.route(p["id"], p["channel"])
+        entry = automation_entry(p, state)
+        p["automation"] = entry
+        p["needsHuman"] = p["handledByHuman"] = False
+        p["humanReason"] = None
+        p["platformUrl"] = platform_url(p["channel"])
+        if p["route"] == "auto" and entry and entry["status"] in AUTO_NEEDS_HUMAN:
+            if p["status"] in ("Posted", "Skipped"):
+                p["handledByHuman"] = True  # stays visible so the link can be fixed or undone
+            else:
+                p["needsHuman"] = True
+                p["humanReason"] = HUMAN_REASONS[entry["status"]]
+    return posts
+
+
+def next_run(now: dt.datetime) -> dt.datetime:
+    """The next Monday publish time, never before the first live date."""
+    hour, minute = (int(x) for x in policy.CONFIG["publish_time_kst"].split(":"))
+    now = now.astimezone(KST)
+    day = max(now.date(), dt.date.fromisoformat(policy.CONFIG["first_live_date"]))
+    day += dt.timedelta(days=(7 - day.weekday()) % 7)
+    run = dt.datetime(day.year, day.month, day.day, hour, minute, tzinfo=KST)
+    return run if run > now else run + dt.timedelta(days=7)
+
+
+def auto_bucket(p: dict) -> str:
+    entry = p.get("automation") or {}
+    if p["status"] == "Skipped":
+        return "skipped"
+    if p["status"] == "Posted" or entry.get("status") in AUTO_PUBLISHED:
+        return "published"
+    if p["needsHuman"]:
+        return "failed"
+    return "beforeLive" if p["date"] < policy.CONFIG["first_live_date"] else "scheduled"
+
+
+def automation_summary(posts: list, state_ok: bool = True, now: Optional[dt.datetime] = None) -> dict:
+    keys = ("scheduled", "published", "failed", "beforeLive")
+    channels = []
+    auto_channels = policy.CONFIG["auto_channels"]
+    for name in (c for c in auto_channels if policy.channel_enabled(c)):
+        row = {"channel": name, "links": [], **{k: 0 for k in keys}}
+        for p in posts:
+            if p["route"] != "auto" or p["channel"] != name:
+                continue
+            bucket = auto_bucket(p)
+            if bucket in keys:
+                row[bucket] += 1
+            url = p.get("link") or (p.get("automation") or {}).get("url")
+            if bucket == "published" and url:
+                row["links"].append({"id": p["id"], "date": p["date"], "url": url})
+        channels.append(row)
+    return {"channels": channels, "totals": {k: sum(c[k] for c in channels) for k in keys}, "stateOk": state_ok,
+            "notOnYet": [c for c in auto_channels if not policy.channel_enabled(c)],
+            "nextRun": next_run(now or dt.datetime.now(KST)).isoformat(),
+            "firstLive": policy.CONFIG["first_live_date"]}
+
+
+def annotated_posts() -> tuple:
+    state, ok = read_state()
+    posts = annotate(group(read_rows()), state)
+    return posts, automation_summary(posts, ok)
 
 
 def update_list(item_id: str, data: dict, who: str) -> dict:
@@ -224,7 +377,7 @@ def update_post(pid: str, data: dict, who: str) -> dict:
         f.write(json.dumps({"at": dt.datetime.now(KST).isoformat(timespec="seconds"), "by": who or "unknown", "post": pid,
                             "status": status, "link": link}, ensure_ascii=False) + "\n")
     read_rows(force=True)
-    return next(p for p in group(_cache["rows"]) if p["id"] == pid)
+    return next(p for p in annotate(group(_cache["rows"])) if p["id"] == pid)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -255,8 +408,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/posts":
             try:
-                rows = read_rows()
-                self._json(200, {"posts": group(rows), "syncedAt": int(_cache["at"]), "viewer": self._who(),
+                posts, automation = annotated_posts()
+                self._json(200, {"posts": posts, "automation": automation, "syncedAt": int(_cache["at"]), "viewer": self._who(),
                                  "sheet": f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit",
                                  "today": dt.datetime.now(KST).date().isoformat()})
             except Exception as e:  # noqa: BLE001
@@ -311,7 +464,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
             data = json.loads(self.rfile.read(min(n, 20000)) or b"{}")
             post = update_post(unquote(m.group(1)), data, self._who())
-            self._json(200, {"post": post})
+            self._json(200, {"post": post, "automation": annotated_posts()[1]})
         except ValueError as e:
             self._json(400, {"error": str(e)})
         except LookupError as e:

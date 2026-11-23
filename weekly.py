@@ -35,14 +35,14 @@ RULE_CHECK = "Weekly update. Check the release notes are right before posting."
 MAX_NOTES = 6000  # chars per release body / changelog section sent to Claude
 
 CHANNELS = [
-    {"id": "x", "platform": "X", "where": "Founder account", "who": "Dion", "format": "thread", "count": 1,
+    {"id": "x", "platform": "X", "where": "Trina brand account (@trina_ax)", "who": "Dion", "format": "thread", "count": 1,
      "limits": {"title": 0, "part": 270},
      "brief": "One single post (not a thread), at most 270 characters with the link counted as 23. "
               "Name the one or two most useful changes in plain words. Put the link in the text."},
     {"id": "threads", "platform": "Threads", "where": "Trina account", "who": "Raka", "format": "post",
      "limits": {"title": 0, "part": 480},
      "brief": "One casual post, 2-4 short sentences, no hashtags, at most 480 characters. Ends with the link."},
-    {"id": "linkedin", "platform": "LinkedIn", "where": "Founder profile", "who": "Dion", "format": "post",
+    {"id": "linkedin", "platform": "LinkedIn", "where": "Trina company page", "who": "Dion", "format": "post",
      "limits": {"title": 0, "part": 1300},
      "brief": "For team leads and managers, not developers. What changed this week and what it means for a "
               "team using it day to day. 60-180 words, at most 1,300 characters. No title. Put the link in the text."},

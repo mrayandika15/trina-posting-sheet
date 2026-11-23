@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>GOOGLE_WORKSPACE_CLI_CONFIG_DIR</key>
+		<string>/Users/potenlab/.config/gws-claude-dralaseo</string>
+		<key>GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND</key>
+		<string>file</string>
+		<key>PATH</key>
+		<string>/Users/potenlab/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.potenlab.human-queue</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/python3</string>
+		<string>-m</string>
+		<string>automation.notify</string>
+		<string>queue</string>
+	</array>
+	<key>RunAtLoad</key>
+	<false/>
+	<key>StandardErrorPath</key>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/human-queue.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/human-queue.log</string>
+	<!-- launchd uses this Mac's clock, which is WIB (UTC+7): 07:00 WIB = 09:00 KST. Change Hour if the Mac's time zone changes. -->
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>7</integer>
+		<key>Minute</key>
+		<integer>0</integer>
+	</dict>
+	<key>WorkingDirectory</key>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet</string>
+</dict>
+</plist>

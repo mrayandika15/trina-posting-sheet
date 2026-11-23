@@ -42,9 +42,12 @@
   const person = (p) => String(p.who || 'Unassigned').split(/[\s(]/)[0];
   const initials = (name) => name.slice(0, 2).toUpperCase();
   const isOpen = (p) => p.status !== 'Posted' && p.status !== 'Skipped';
-  const isOverdue = (p) => isOpen(p) && p.date && p.date < data.today;
-  const pillClass = (p) => (isOverdue(p) ? 'overdue' : { Posted: 'posted', Approved: 'approved', 'To review': 'review', 'In progress': 'in-progress', Skipped: 'skipped' }[p.status] || '');
-  const pillText = (p) => (isOverdue(p) ? `${p.status} · Overdue` : p.status);
+  const isOverdue = (p) => isOpen(p) && !p.needsHuman && p.date && p.date < data.today;
+  const isTodo = (p) => p.route === 'human' || p.needsHuman || p.handledByHuman;
+  const setData = (j) => { data = { ...j, all: j.posts, posts: j.posts.filter(isTodo) }; };
+  const failLabel = (p) => (p.automation && p.automation.status === 'unknown' ? 'Check First' : 'Failed');
+  const pillClass = (p) => (p.needsHuman ? 'overdue' : isOverdue(p) ? 'overdue' : { Posted: 'posted', Approved: 'approved', 'To review': 'review', 'In progress': 'in-progress', Skipped: 'skipped' }[p.status] || '');
+  const pillText = (p) => (p.needsHuman ? failLabel(p) : isOverdue(p) ? `${p.status} · Overdue` : p.status);
   const pill = (p) => h('span', { class: `pill ${pillClass(p)}`, text: pillText(p) });
   const safeUrl = (u) => (/^https?:\/\/\S+$/.test(u || '') ? u : null);
   const phase = (iso) => {
@@ -93,7 +96,7 @@
       const r = await fetch('/api/posts' + (force ? '?t=' + Date.now() : ''), { cache: 'no-store' });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `The server answered ${r.status}.`);
-      data = j;
+      setData(j);
       render();
     } catch (e) {
       showError(e.message || 'Couldn’t reach the tracker server. Check that you’re on the tailnet, then press Refresh.');
@@ -122,7 +125,7 @@
     $('#view-overview').hidden = v !== 'overview';
     $('#view-posts').hidden = v !== 'posts';
     ['results', 'lists', 'issues', 'report'].forEach((k) => { $(`#view-${k}`).hidden = v !== k; });
-    const names = { overview: 'Overview', posts: 'Posts', results: 'Results', lists: 'Lists', issues: 'Issues', report: 'Report' };
+    const names = { overview: 'Overview', posts: 'Needs You', results: 'Results', lists: 'Lists', issues: 'Issues', report: 'Report' };
     $('#crumb').textContent = names[v];
     document.title = `${names[v]} · Launch Tracker`;
     document.querySelectorAll('[data-nav]').forEach((a) => {
@@ -161,6 +164,7 @@
     const live = posts.filter((p) => p.status !== 'Skipped');
     const posted = live.filter((p) => p.status === 'Posted').length;
     const over = live.filter(isOverdue).length;
+    const failed = live.filter((p) => p.needsHuman);
     const t0 = posts.reduce((m, p) => (p.date && (!m || p.date < m) ? p.date : m), '');
     $('#ov-sub').textContent = t0
       ? `Launch day ${longDayFmt.format(new Date(t0 + 'T00:00:00Z'))} (T0). Today is ${phase(data.today) || 'before launch'}. All times KST.`
@@ -170,13 +174,17 @@
     $('#kpis').replaceChildren(
       kpi('Posted', posted, live.length ? `${Math.round((posted / live.length) * 100)}% of planned` : 'Nothing planned', `/ ${nf.format(live.length)}`),
       kpi('Approved', live.filter((p) => p.status === 'Approved').length, 'Ready to paste'),
-      kpi('To review', live.filter((p) => p.status === 'To review' || p.status === 'In progress').length, 'Waiting for a person'),
+      kpi('To review', live.filter((p) => !p.needsHuman && (p.status === 'To review' || p.status === 'In progress')).length, 'Waiting for a person'),
       kpi('Overdue', over, over ? 'Date passed, not posted' : 'Nothing overdue', '', over ? 'bad' : ''),
-      kpi('Skipped', posts.length - live.length, 'Channel rules say no'),
+      kpi('Failed automatic', failed.length, failed.length ? 'A person must step in' : 'Nothing failed', '', failed.length ? 'bad' : ''),
     );
+    $('#ov-alert').replaceChildren(
+      ...(data.automation && !data.automation.stateOk ? [h('div', { class: 'error-box', role: 'alert', text: 'The automation status file could not be read, so a failed post may be missing here. Refresh in a minute.' })] : []),
+      ...(failed.length ? [h('a', { class: 'alert-link', href: '?view=posts&status=failed' },
+        h('b', { text: `${failed.length} automatic post${failed.length > 1 ? 's' : ''} need${failed.length > 1 ? '' : 's'} you.` }), ' Open the steps →')] : []));
 
     const open = posts.filter(isOpen);
-    const next = open.find((p) => p.date >= data.today) || open[0];
+    const next = open.find((p) => p.needsHuman) || open.find((p) => p.date >= data.today) || open[0];
     if (!next) {
       $('#next').replaceChildren(h('p', { class: 'sub', text: 'Every planned post is out. Nice work.' }));
     } else {
@@ -189,7 +197,7 @@
         earlier ? h('div', { class: 'callout red', style: 'margin:0', text: `${earlier} earlier post${earlier > 1 ? 's are' : ' is'} past ${earlier > 1 ? 'their' : 'its'} date and not out yet.` }) : null,
         h('div', { class: 'actions' },
           h('a', { class: 'btn primary', href: `?view=posts#post-${next.id}` }, 'Open Post'),
-          next.kind !== 'facts' ? h('button', { class: 'btn', type: 'button', onclick: (e) => copyText(next.parts[0].body, e.currentTarget) }, 'Copy First Part') : null),
+          next.kind !== 'facts' && !next.needsHuman ? h('button', { class: 'btn', type: 'button', onclick: (e) => copyText(next.parts[0].body, e.currentTarget) }, 'Copy First Part') : null),
       ));
     }
 
@@ -219,7 +227,8 @@
     const q = (params().get('q') || '').trim().toLowerCase();
     if (who && person(p) !== who) return false;
     if (st === 'open' && !isOpen(p)) return false;
-    if (st && st !== 'open' && p.status !== st) return false;
+    if (st === 'failed' && !p.needsHuman) return false;
+    if (st && st !== 'open' && st !== 'failed' && p.status !== st) return false;
     if (q) {
       const hay = [p.channel, p.where, p.who, p.title, ...p.parts.map((x) => `${x.label} ${x.body} ${x.comment}`)].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -235,7 +244,7 @@
     }, name || 'Everyone')));
     $('#status-filter').value = params().get('status') || '';
 
-    const list = data.posts.filter(matches);
+    const list = data.posts.filter(matches).sort((a, b) => Number(b.needsHuman) - Number(a.needsHuman));
     if (!list.length) {
       $('#post-list').replaceChildren(h('div', { class: 'empty' },
         h('p', { text: 'No posts match these filters.' }),
@@ -296,7 +305,34 @@
     return { open, steps };
   }
 
+  function failedCard(p) {
+    const why = p.humanReason;
+    const name = p.platformUrl ? `Open ${p.channel}` : '';
+    return h('article', { class: 'post pc is-failed', id: `post-${p.id}`, 'data-id': p.id, 'aria-labelledby': `t-${p.id}` },
+      h('div', { class: 'pc-h' },
+        h('div', { style: 'min-width:0' },
+          h('div', { class: 'meta' }, h('span', { text: `${day(p.date)} · ${p.time} KST` }), h('span', { class: 'avatar', 'aria-hidden': 'true', text: initials(person(p)) }), h('span', { text: person(p) })),
+          h('h3', { id: `t-${p.id}`, text: `${p.channel} · ${p.where}` })),
+        pill(p)),
+      h('div', { class: 'fail-box' },
+        h('b', { text: why.title }),
+        h('p', {}, h('span', { class: 'fail-k', text: 'What happened: ' }), why.what),
+        h('p', {}, h('span', { class: 'fail-k', text: 'What to do: ' }), why.action)),
+      h('div', { class: 'fail-actions' },
+        p.platformUrl ? h('a', { class: 'btn primary', href: p.platformUrl, target: '_blank', rel: 'noopener' }, `${name} ↗`) : null,
+        ...p.parts.map((part, i) => h('button', { class: 'btn', type: 'button', onclick: (e) => copyText(part.body, e.currentTarget) }, p.parts.length > 1 ? `Copy Part ${i + 1}` : 'Copy Text'))),
+      saveForm(p),
+      h('details', { class: 'pc-more' },
+        h('summary', { text: 'Details: full text and error' }),
+        h('div', { class: 'pc-more-b' },
+          p.automation && p.automation.error ? h('p', { class: 'pc-rule', text: p.automation.error }) : null,
+          ...p.parts.map((part, i) => h('div', { class: 'field' },
+            h('div', { class: 'field-h' }, h('span', { text: p.parts.length > 1 ? `Part ${i + 1}` : 'Text' })),
+            h('pre', { text: part.body }))))));
+  }
+
   function postCard(p) {
+    if (p.needsHuman) return failedCard(p);
     const facts = p.kind === 'facts';
     const done = p.status === 'Posted';
     const skipped = p.status === 'Skipped';
@@ -353,8 +389,10 @@
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Couldn’t save. Try again.');
       dirty.delete(p.id);
-      const i = data.posts.findIndex((x) => x.id === p.id);
-      if (i >= 0) data.posts[i] = j.post;
+      const i = data.all.findIndex((x) => x.id === p.id);
+      if (i >= 0) data.all[i] = j.post;
+      data.posts = data.all.filter(isTodo);
+      if (j.automation) data.automation = j.automation;
       render();
     }
     const btn = h('button', { class: 'btn primary', type: 'submit' }, done ? 'Update Link' : 'Mark as Posted');
@@ -405,7 +443,30 @@
     }
   }
 
+  const kstRun = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' });
+  const autoCounts = (c) => {
+    const bits = [`${nf.format(c.scheduled)} scheduled`, `${nf.format(c.published)} published`, `${nf.format(c.failed)} failed`];
+    if (c.beforeLive) bits.push(`${nf.format(c.beforeLive)} before first live date`);
+    return bits.join(' · ');
+  };
+  const autoWhen = (a) => `Next run ${kstRun.format(new Date(a.nextRun))} KST · First live ${day(a.firstLive)}`;
+
+  function drawAuto() {
+    const a = data && data.automation;
+    if (!a) return;
+    $('#auto-hint').textContent = 'Publishes without a person';
+    $('#auto').replaceChildren(
+      h('p', { class: 'auto-when', text: autoWhen(a) }),
+      a.stateOk ? null : h('div', { class: 'callout red', style: 'margin:0 0 10px', text: 'The automation status file could not be read, so these counts may be out of date. Refresh in a minute.' }),
+      ...a.channels.map((c) => h('div', { class: 'chan' },
+        h('div', { class: 'auto-row' }, h('span', { class: 'name', text: c.channel }), h('span', { class: `num${c.failed ? ' bad' : ''}`, text: autoCounts(c) })),
+        c.links.length ? h('div', { class: 'auto-links' }, ...c.links.map((l) => safeUrl(l.url) ? h('a', { href: l.url, target: '_blank', rel: 'noopener' }, `${day(l.date)} ↗`) : null)) : null)),
+      a.notOnYet.length ? h('p', { class: 'hint', style: 'margin-top:8px', text: `${a.notOnYet.join(', ')} isn’t automatic yet, so its weekly posts are in Needs You.` }) : null,
+      a.totals.failed ? h('a', { class: 'flag', href: '?view=posts&status=failed' }, `${a.totals.failed} failed. Open Needs You →`) : null);
+  }
+
   function renderResults() {
+    drawAuto();
     if (!results) {
       $('#r-kpis').replaceChildren(...Array.from({ length: 5 }, () => h('div', { class: 'kpi' }, h('div', { class: 'skel', style: 'width:60%' }), h('div', { class: 'skel', style: 'width:40%;height:24px;margin-top:8px' }))));
       loadResults();
@@ -651,8 +712,8 @@
 
   // ---------- report ----------
   function reportData() {
-    const posts = data ? data.posts : [];
-    const live = posts.filter((p) => p.status !== 'Skipped');
+    const posts = data ? data.all.filter((p) => p.route !== 'retired') : [];
+    const live = posts.filter((p) => p.route === 'human' && p.status !== 'Skipped');
     const t0 = posts.reduce((m, p) => (p.date && (!m || p.date < m) ? p.date : m), '');
     const g = results && results.github;
     return { posts, live, t0, g, ai: extras && extras.aiMentions, lists: (extras && extras.lists) || [], issues: (extras && extras.issues) || [], hn: (results && results.hn) || [], ga: results && results.ga4 };
@@ -675,7 +736,8 @@
     const kv = (rows) => h('div', { class: 'kv' }, ...rows.flatMap(([k, v]) => [h('span', { class: 'k', text: k }), h('span', { class: 'v', text: v })]));
     box.replaceChildren(
       sec('Summary', kv([
-        ['Posts out', `${posted.length} of ${d.live.length} planned`],
+        ['Human posts out', `${posted.length} of ${d.live.length} planned`],
+        ['Automatic posts', autoCounts(data.automation.totals)],
         ['GitHub stars', d.g ? `${nf.format(d.g.stars)} (+${nf.format(since)} since launch)` : 'Not loaded'],
         ['Repo visitors (14 days)', d.g ? `${nf.format(d.g.views14.uniques)} people, ${nf.format(d.g.views14.count)} views` : 'Not loaded'],
         ['Hacker News mentions', String(d.hn.length)],
@@ -685,6 +747,8 @@
         ['Website traffic (GA4)', d.ga && d.ga.connected ? `${nf.format(d.ga.rows.reduce((a, r) => a + r.sessions, 0))} sessions, ${nf.format(d.ga.rows.reduce((a, r) => a + r.newUsers, 0))} new visitors (28 days)` : 'Not connected yet'],
       ])),
       sec('Posts', h('div', {}, ...d.posts.map((p) => h('div', { class: 'srow rrow', style: 'margin:0;cursor:default' }, h('span', { class: 't', text: day(p.date) }), h('span', { class: 'c', text: `${p.channel} · ${p.where}` }), h('span', { class: 'p', text: person(p) }), safeUrl(p.link) ? h('a', { href: p.link, target: '_blank', rel: 'noopener', class: 'pill posted' }, 'Posted ↗') : pill(p))))),
+      sec('Automatic Posts', h('p', { class: 'auto-when', text: autoWhen(data.automation) }), kv(data.automation.channels.map((c) => [c.channel, autoCounts(c)])),
+        ...data.automation.channels.flatMap((c) => c.links.filter((l) => safeUrl(l.url)).map((l) => h('a', { class: 'done-link', href: l.url, target: '_blank', rel: 'noopener' }, `${c.channel} · ${day(l.date)} ↗`)))),
       d.g ? sec('Visitors by Channel (GitHub, 14 days)', kv(d.g.channels.map((c) => [c.channel, `${nf.format(c.uniques)} ${c.uniques === 1 ? 'person' : 'people'}, ${nf.format(c.views)} views`]))) : null,
     );
   }
@@ -702,11 +766,14 @@
     const since = d.g && d.t0 ? d.g.starsByDay.filter((x) => x.date >= d.t0).reduce((a, x) => a + x.count, 0) : 0;
     const L = [];
     L.push(`# Trina AX launch report (${day(d.t0)} to ${day(data.today)})`, '');
-    L.push(`- **Posts out:** ${posted.length} of ${d.live.length} planned`);
+    L.push(`- **Human posts out:** ${posted.length} of ${d.live.length} planned`);
+    L.push(`- **Automatic posts:** ${autoCounts(data.automation.totals)}`);
     if (d.g) L.push(`- **GitHub stars:** ${d.g.stars} (+${since} since launch)`, `- **Repo visitors, last 14 days:** ${d.g.views14.uniques} people, ${d.g.views14.count} views`);
     L.push(`- **Hacker News mentions:** ${d.hn.length}`, `- **AI mentions:** ${d.ai ? aiLine(d.ai) : 'not checked yet'}`);
     if (d.lists.length) L.push(`- **Lists & directories:** ${d.lists.filter((it) => /submitted|listed/i.test(pick(it, 'Status'))).length} submitted, ${d.lists.filter((it) => decisionOf(it) === 'Ready').length} ready, ${d.lists.length} researched`);
     if (d.issues.length) L.push(`- **Good first issues:** ${d.issues.length} drafted`);
+    L.push('', '## Automatic posts', '', autoWhen(data.automation), '');
+    data.automation.channels.forEach((c) => L.push(`- ${c.channel}: ${autoCounts(c)}${c.links.length ? ` · ${c.links.map((l) => l.url).join(', ')}` : ''}`));
     L.push('', '## Posts', '');
     d.posts.forEach((p) => L.push(`- ${day(p.date)} · ${p.channel} (${p.where}) · ${person(p)} · ${p.status}${safeUrl(p.link) ? ` · ${p.link}` : ''}`));
     if (d.g) { L.push('', '## Visitors by channel (GitHub, 14 days)', ''); d.g.channels.forEach((c) => L.push(`- ${c.channel}: ${c.uniques} people, ${c.views} views`)); }

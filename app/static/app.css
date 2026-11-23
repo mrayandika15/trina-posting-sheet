@@ -273,3 +273,25 @@ details.part > summary .len { font-size: 12px; color: var(--text-3); font-varian
 
 .srow.rrow { grid-template-columns: 96px minmax(0, 1.6fr) minmax(0, .6fr) auto; }
 .srow.rrow .t { white-space: nowrap; }
+
+/* needs you: failed automatic posts and the automatic card */
+.pc.is-failed { border-color: var(--red-line); }
+.fail-box { margin: 0 18px 12px; padding: 12px 14px; display: grid; gap: 4px; border-radius: var(--radius-sm); border: 1px solid var(--red-line); background: var(--red-bg); color: #8E1C13; overflow-wrap: anywhere; }
+.fail-k { font-weight: 600; }
+.fail-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 14px; }
+.alert-link { display: block; margin-bottom: 16px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--red-line); background: var(--red-bg); color: #8E1C13; text-decoration: none; transition: border-color .15s; }
+.alert-link:hover { border-color: var(--red); }
+.auto-when { color: var(--text-2); font-size: 13px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.auto-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.auto-row .name { font-weight: 600; }
+.auto-row .num { white-space: normal; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.auto-row .num.bad { color: var(--red); font-weight: 600; }
+.auto-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12.5px; }
+.auto-links a:hover { color: var(--green); }
+#report .done-link { display: inline-block; margin: 10px 12px 0 0; font-size: 13px; font-weight: 600; color: var(--green); }
+@media (max-width: 760px) {
+  .srow.rrow { grid-template-columns: 76px minmax(0, 1fr) auto; }
+  .srow.rrow .p { display: none; }
+  .srow.rrow .pill { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
+}
+.pc-steps li > a.btn { max-width: 100%; height: auto; min-height: 38px; padding-block: 8px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
