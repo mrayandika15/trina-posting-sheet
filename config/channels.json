@@ -1,0 +1,93 @@
+[
+  {
+    "id": "hn-replies",
+    "platform": "Hacker News",
+    "where": "Show HN thread (replies)",
+    "who": "Dion (dionnam), own account",
+    "day": 0,
+    "time_kst": "00:30",
+    "format": "replies",
+    "count": 8,
+    "brief": "A reply kit for the Show HN thread. Each part answers one question HN readers are likely to ask: how it differs from Open WebUI / LibreChat, why AGPL, security and permissions, what data leaves the server, cost vs Claude Team plan, why Claude Code underneath, self-host requirements, what is not done yet. Label = the question. Text = a short, plain, honest reply (40-120 words), no marketing tone, no links unless needed.",
+    "limits": {"part": 1500}
+  },
+  {
+    "id": "reddit-selfhosted",
+    "platform": "Reddit",
+    "where": "r/selfhosted",
+    "who": "Team member with an aged Reddit account",
+    "day": 1,
+    "time_kst": "23:00",
+    "format": "post",
+    "brief": "Self-hosting angle: Docker compose / Linux install, AGPL, no seat limit, what leaves the server. Say we built it. Ask for feedback on the install, not for stars.",
+    "limits": {"title": 300, "part": 4000}
+  },
+  {
+    "id": "reddit-claudeai",
+    "platform": "Reddit",
+    "where": "r/ClaudeAI",
+    "who": "Team member with an aged Reddit account",
+    "day": 2,
+    "time_kst": "23:00",
+    "format": "post",
+    "brief": "Claude Code users angle: skills and CLAUDE.md-style setup done once for the team instead of every person. Mention it works with an API key or a plan whose terms allow it. Say we built it.",
+    "limits": {"title": 300, "part": 4000}
+  },
+  {
+    "id": "reddit-opensource",
+    "platform": "Reddit",
+    "where": "r/opensource",
+    "who": "Team member with an aged Reddit account",
+    "day": 4,
+    "time_kst": "23:00",
+    "format": "post",
+    "brief": "Open-source project angle: AGPL-3.0, why we open-sourced it, how to contribute (good-first issues coming). Say we built it.",
+    "limits": {"title": 300, "part": 4000}
+  },
+  {
+    "id": "x-thread",
+    "platform": "X",
+    "where": "Founder account",
+    "who": "Dion",
+    "day": 0,
+    "time_kst": "01:30",
+    "format": "thread",
+    "count": 5,
+    "brief": "A 5-post thread. Post 1 hooks with the problem (each person sets up AI alone). Posts 2-4: what it does, permissions, self-host free. Post 5: GitHub link and the Show HN link placeholder [SHOW_HN_URL].",
+    "limits": {"part": 270}
+  },
+  {
+    "id": "linkedin",
+    "platform": "LinkedIn",
+    "where": "Founder profile",
+    "who": "Dion",
+    "day": 1,
+    "time_kst": "08:30",
+    "format": "post",
+    "brief": "For team leads and managers, not developers. The story from our agency work, what changes for a team on day one, one link to the website. 120-220 words. No title.",
+    "limits": {"title": 0, "part": 2800}
+  },
+  {
+    "id": "threads",
+    "platform": "Threads",
+    "where": "Trina account",
+    "who": "Marketing",
+    "day": 1,
+    "time_kst": "12:00",
+    "format": "post",
+    "brief": "One casual post, 1-3 short sentences, no hashtags, ends with the GitHub link. No title.",
+    "limits": {"title": 0, "part": 480}
+  },
+  {
+    "id": "geeknews",
+    "platform": "GeekNews",
+    "where": "news.hada.io (Show GN)",
+    "who": "Dion",
+    "day": 2,
+    "time_kst": "10:00",
+    "format": "post",
+    "language": "ko",
+    "brief": "Korean. Show GN post for Korean developers: what it is, why we made it (our agency work in Korea), self-host free, AGPL, GitHub link. Natural Korean, not translated-sounding. Title starts with 'Show GN: '.",
+    "limits": {"title": 120, "part": 3000}
+  }
+]
