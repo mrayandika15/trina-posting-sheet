@@ -23,6 +23,8 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import unquote, urlparse
 
+import metrics
+
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 LOG = HERE / "data" / "changes.log"
@@ -101,6 +103,18 @@ def group(rows: list[dict]) -> list[dict]:
     return sorted(out, key=lambda p: (p["date"], p["time"]))
 
 
+_hn_cache: dict = {}
+
+
+def hn_cached(item_id: str) -> Optional[dict]:
+    hit = _hn_cache.get(item_id)
+    if hit and time.time() - hit[0] < 900:
+        return hit[1]
+    val = metrics.hn_item(item_id)
+    _hn_cache[item_id] = (time.time(), val)
+    return val
+
+
 def col(name: str) -> str:
     return chr(ord("A") + COLS.index(name))
 
@@ -173,6 +187,19 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 self._json(502, {"error": f"Couldn't read the sheet. Check that the Google login on the server is still valid. ({e})"})
             return
+        if path == "/api/results":
+            try:
+                data = dict(metrics.get(force="refresh=1" in (urlparse(self.path).query or "")))
+                per_post = {}
+                for p in group(read_rows()):
+                    m = re.search(r"news\.ycombinator\.com/item\?id=(\d+)", p.get("link") or "")
+                    if m:
+                        per_post[p["id"]] = hn_cached(m.group(1))
+                data["postMetrics"] = per_post
+                self._json(200, data)
+            except Exception as e:  # noqa: BLE001
+                self._json(502, {"error": f"Couldn't collect results. ({e})"})
+            return
         if path == "/healthz":
             self._json(200, {"ok": True})
             return
@@ -212,6 +239,7 @@ def main() -> None:
     if not a.sheet:
         raise SystemExit("Give the sheet ID with --sheet or POSTING_SHEET_ID.")
     SHEET_ID = a.sheet
+    metrics.start_background()
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     print(f"Launch Tracker on http://{a.host}:{a.port} (sheet {SHEET_ID})", flush=True)
     srv.serve_forever()

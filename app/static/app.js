@@ -27,7 +27,7 @@
 
   // ---------- state in the URL ----------
   const params = () => new URLSearchParams(location.search);
-  const view = () => (params().get('view') === 'posts' ? 'posts' : 'overview');
+  const view = () => (['posts', 'results'].includes(params().get('view')) ? params().get('view') : 'overview');
   function setParams(next, push = false) {
     const p = params();
     for (const [k, v] of Object.entries(next)) (v ? p.set(k, v) : p.delete(k));
@@ -120,8 +120,10 @@
     const v = view();
     $('#view-overview').hidden = v !== 'overview';
     $('#view-posts').hidden = v !== 'posts';
-    $('#crumb').textContent = v === 'posts' ? 'Posts' : 'Overview';
-    document.title = `${v === 'posts' ? 'Posts' : 'Overview'} · Launch Tracker`;
+    $('#view-results').hidden = v !== 'results';
+    const names = { overview: 'Overview', posts: 'Posts', results: 'Results' };
+    $('#crumb').textContent = names[v];
+    document.title = `${names[v]} · Launch Tracker`;
     document.querySelectorAll('[data-nav]').forEach((a) => {
       const who = a.dataset.who;
       const cur = a.dataset.nav === v && (!who ? !(v === 'posts' && params().get('who')) : params().get('who') === who);
@@ -134,7 +136,7 @@
     $('#viewer').hidden = !data.viewer;
     $('#nav-open').textContent = nf.format(data.posts.filter(isOpen).length);
     renderPeopleNav();
-    if (v === 'overview') renderOverview(); else renderPosts();
+    if (v === 'overview') renderOverview(); else if (v === 'posts') renderPosts(); else renderResults();
     syncText();
   }
 
@@ -338,6 +340,137 @@
       err);
     return form;
   }
+
+  // ---------- results ----------
+  let results = null;
+  let resultsLoading = false;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs = {}, ...kids) => { const el = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); kids.forEach((k) => el.append(k)); return el; };
+  const SHEET_CHANNEL = { X: 'X', Threads: 'Threads', LinkedIn: 'LinkedIn', 'Hacker News': 'Hacker News', Reddit: 'Reddit', GeekNews: 'GeekNews' };
+
+  async function loadResults(force = false) {
+    if (resultsLoading) return;
+    resultsLoading = true;
+    const btn = $('#results-refresh');
+    btn.disabled = true; btn.textContent = force ? 'Collecting…' : 'Loading…';
+    try {
+      const r = await fetch('/api/results' + (force ? '?refresh=1' : ''), { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || `The server answered ${r.status}.`);
+      results = j;
+      if (view() === 'results') renderResults();
+      if (force) toast('Collected fresh numbers from GitHub and Hacker News.');
+    } catch (e) {
+      $('#r-kpis').replaceChildren(h('div', { class: 'error-box', role: 'alert', text: e.message }));
+    } finally {
+      resultsLoading = false; btn.disabled = false; btn.textContent = 'Collect Now';
+    }
+  }
+
+  function renderResults() {
+    if (!results) {
+      $('#r-kpis').replaceChildren(...Array.from({ length: 5 }, () => h('div', { class: 'kpi' }, h('div', { class: 'skel', style: 'width:60%' }), h('div', { class: 'skel', style: 'width:40%;height:24px;margin-top:8px' }))));
+      loadResults();
+      return;
+    }
+    const g = results.github;
+    const t0 = data ? data.posts.reduce((m, p) => (p.date && (!m || p.date < m) ? p.date : m), '') : '';
+    const kpi = (k, v, n, extra = '', cls = '') => h('div', { class: `kpi ${cls}` }, h('div', { class: 'k', text: k }), h('div', { class: 'v' }, v, extra ? h('small', { text: extra }) : null), h('div', { class: 'n', text: n }));
+    if (g) {
+      const since = t0 ? g.starsByDay.filter((d) => d.date >= t0).reduce((a, d) => a + d.count, 0) : 0;
+      const wk = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+      const last7 = g.starsByDay.filter((d) => d.date >= wk).reduce((a, d) => a + d.count, 0);
+      const ga = results.ga4 && results.ga4.connected ? results.ga4.rows.reduce((a, r) => a + r.sessions, 0) : null;
+      $('#r-kpis').replaceChildren(
+        kpi('GitHub stars', nf.format(g.stars), `+${nf.format(last7)} in the last 7 days`),
+        kpi('Stars since launch', `+${nf.format(since)}`, t0 ? `Since ${day(t0)} (T0)` : 'Launch day not set'),
+        kpi('Repo visitors', nf.format(g.views14.uniques), `${nf.format(g.views14.count)} views, last 14 days`),
+        kpi('HN mentions', nf.format((results.hn || []).length), 'Stories and comments'),
+        ga == null ? kpi('Site sessions', '—', 'GA4 not connected yet', '', 'muted') : kpi('Site sessions', nf.format(ga), 'ax.trina.app, last 14 days'),
+      );
+      drawStars(g.starsByDay, t0);
+      drawChannels(g.channels);
+    } else {
+      $('#r-kpis').replaceChildren(h('div', { class: 'error-box', role: 'alert', text: `GitHub numbers didn’t load: ${results.errors.github || 'unknown error'}. Check that gh is logged in on the server.` }));
+    }
+    drawHN(results.hn, results.errors.hn);
+    drawGA(results.ga4);
+    $('#sync-text').textContent = `Results ${rel.format(-Math.round((Date.now() / 1000 - results.updatedAt) / 60), 'minute')}`;
+  }
+
+  function drawStars(rows, t0) {
+    const box = $('#stars-chart');
+    const days = [];
+    for (let i = 20; i >= 0; i--) days.push(new Date(Date.now() + 9 * 36e5 - i * 864e5).toISOString().slice(0, 10));
+    const map = new Map(rows.map((r) => [r.date, r.count]));
+    const vals = days.map((d) => ({ date: d, count: map.get(d) || 0 }));
+    const W = Math.max(300, box.clientWidth || 520), H = 200, pl = 28, pb = 26, pt = 18;
+    const max = Math.max(5, ...vals.map((v) => v.count));
+    const bw = (W - pl) / vals.length;
+    const y = (v) => pt + (H - pt - pb) * (1 - v / max);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', height: H, role: 'img', 'aria-label': `GitHub stars per day for the last 21 days, up to ${max} a day` });
+    [0, Math.round(max / 2), max].forEach((t) => {
+      svg.append(sv('line', { x1: pl, x2: W, y1: y(t), y2: y(t), stroke: '#EEF0F2' }));
+      const lab = sv('text', { x: pl - 6, y: y(t) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#8A8F98' }); lab.textContent = t; svg.append(lab);
+    });
+    vals.forEach((v, i) => {
+      const x = pl + i * bw + bw * 0.18, w = bw * 0.64, launch = t0 && v.date >= t0;
+      const r = sv('rect', { x, y: y(v.count), width: w, height: Math.max(0, H - pb - y(v.count)), rx: 3, fill: launch ? '#111214' : '#C9CCD3' });
+      const tt = sv('title'); tt.textContent = `${day(v.date)}: ${v.count} stars`; r.append(tt); svg.append(r);
+      if (v.count && (v.count === Math.max(...vals.map((q) => q.count)) || i === vals.length - 1)) {
+        const lab = sv('text', { x: x + w / 2, y: y(v.count) - 5, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: '#111214' }); lab.textContent = v.count; svg.append(lab);
+      }
+      if ((i % Math.ceil(vals.length / 6) === 0 && i < vals.length - 3) || i === vals.length - 1) {
+        const last = i === vals.length - 1; const lab = sv('text', { x: last ? W - 2 : x + w / 2, y: H - 8, 'text-anchor': last ? 'end' : 'middle', 'font-size': 11, fill: '#8A8F98' }); lab.textContent = last ? 'Today' : day(v.date).replace(/^\w+ /, ''); svg.append(lab);
+      }
+    });
+    box.replaceChildren(svg, h('div', { class: 'legend' }, h('span', {}, h('i', { style: 'background:#111214' }), 'From launch day'), h('span', {}, h('i', { style: 'background:#C9CCD3' }), 'Before launch')));
+    $('#stars-hint').textContent = 'Last 21 days, KST';
+  }
+
+  function drawChannels(chs) {
+    const box = $('#channels');
+    if (!chs.length) { box.replaceChildren(h('p', { class: 'sub', text: 'No referrers yet. GitHub lists a site once it sends a few visitors.' })); return; }
+    const max = Math.max(...chs.map((c) => c.views));
+    box.replaceChildren(...chs.map((c) => {
+      const sheetCh = SHEET_CHANNEL[c.channel];
+      const posts = sheetCh && data ? data.posts.filter((p) => p.channel === sheetCh && p.status !== 'Skipped') : [];
+      const unmarked = c.uniques >= 3 ? posts.filter((p) => p.status !== 'Posted' && p.kind !== 'facts') : [];
+      return h('div', { class: 'chan' },
+        h('div', { class: 'row' }, h('span', { class: 'name', text: c.channel }), h('span', { class: 'num', text: `${nf.format(c.uniques)} ${c.uniques === 1 ? 'person' : 'people'} · ${nf.format(c.views)} views` })),
+        h('div', { class: 'bar' }, h('i', { style: `width:${(c.views / max) * 100}%` })),
+        unmarked.length ? h('a', { class: 'flag', href: `?view=posts#post-${unmarked[0].id}` }, `Visitors are coming from ${c.channel}, but the ${c.channel} post isn’t marked Posted. Mark it and paste the link →`) : null);
+    }));
+  }
+
+  function drawHN(list, err) {
+    const box = $('#hn');
+    if (err) { box.replaceChildren(h('p', { class: 'error-box', text: `Hacker News didn’t answer: ${err}` })); return; }
+    if (!list || !list.length) { box.replaceChildren(h('p', { class: 'sub', text: 'Nothing on Hacker News links to the repo or the site yet. When a Show HN or a comment does, it appears here with its points and comments.' })); return; }
+    box.replaceChildren(...list.slice(0, 8).map((m) => h('a', { class: 'hnrow', href: m.link, target: '_blank', rel: 'noopener' },
+      h('span', { class: 'pill', text: m.type === 'story' ? 'Story' : 'Comment' }),
+      h('span', { class: 'hnt', text: m.title || m.excerpt || '(no text)' }),
+      h('span', { class: 'num', text: m.type === 'story' ? `${m.points ?? 0} pts · ${m.comments ?? 0} comments` : `by ${m.author}` }))));
+  }
+
+  function drawGA(ga) {
+    const box = $('#ga4');
+    if (ga && ga.connected) {
+      const by = new Map();
+      ga.rows.forEach((r) => by.set(r.channel, (by.get(r.channel) || 0) + r.sessions));
+      const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const max = Math.max(1, ...top.map((t) => t[1]));
+      box.replaceChildren(...top.map(([ch, n]) => h('div', { class: 'chan' },
+        h('div', { class: 'row' }, h('span', { class: 'name', text: ch }), h('span', { class: 'num', text: `${nf.format(n)} sessions` })),
+        h('div', { class: 'bar' }, h('i', { style: `width:${(n / max) * 100}%` })))));
+      return;
+    }
+    box.replaceChildren(h('div', { class: 'callout', style: 'margin:0' },
+      h('b', { text: 'Not connected yet. ' }), (ga && ga.reason) || 'GA4 needs a Google login with access to the ax.trina.app property.'),
+      h('p', { class: 'sub', style: 'margin-top:10px', text: 'Once connected, this shows sessions and new users by source (X, Threads, Reddit, Hacker News…), so you can see which post brought people to the site, not just to GitHub.' }));
+  }
+
+  $('#results-refresh').addEventListener('click', () => loadResults(true));
 
   // ---------- events ----------
   document.addEventListener('click', (e) => {

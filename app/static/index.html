@@ -26,6 +26,7 @@
     <nav class="nav">
       <p class="nav-h">Tracker</p>
       <a href="?view=overview" data-nav="overview"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10.5 10 4l7 6.5M5 9v7h10V9"/></svg>Overview</a>
+      <a href="?view=results" data-nav="results"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-5"/></svg>Results</a>
       <a href="?view=posts" data-nav="posts"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 4h12v12H4zM7 8h6M7 11h6M7 14h3"/></svg>Posts<span class="count" id="nav-open" aria-label="open posts"></span></a>
       <p class="nav-h">People</p>
       <div id="nav-people"></div>
@@ -77,6 +78,37 @@
           <div class="card-h"><h2 id="h-sched">Schedule</h2><span class="hint">All times KST</span></div>
           <div id="schedule"></div>
         </section>
+      </section>
+
+      <section id="view-results" aria-labelledby="h-results" hidden>
+        <div class="page-head">
+          <div>
+            <h1 id="h-results">Results</h1>
+            <p class="sub">Collected automatically every 30 minutes. Nobody needs to type these in.</p>
+          </div>
+          <button class="btn" id="results-refresh" type="button">Collect Now</button>
+        </div>
+        <div class="strip" id="r-kpis" aria-live="polite"></div>
+        <div class="grid2">
+          <section class="card" aria-labelledby="h-stars">
+            <div class="card-h"><h2 id="h-stars">GitHub Stars per Day</h2><span class="hint" id="stars-hint">Last 21 days</span></div>
+            <div class="chart" id="stars-chart"></div>
+          </section>
+          <section class="card" aria-labelledby="h-chan">
+            <div class="card-h"><h2 id="h-chan">Visitors by Channel</h2><span class="hint">GitHub repo, last 14 days</span></div>
+            <div id="channels"></div>
+          </section>
+        </div>
+        <div class="grid2">
+          <section class="card" aria-labelledby="h-hn">
+            <div class="card-h"><h2 id="h-hn">Hacker News Mentions</h2><span class="hint">Stories and comments linking to us</span></div>
+            <div id="hn"></div>
+          </section>
+          <section class="card" aria-labelledby="h-ga">
+            <div class="card-h"><h2 id="h-ga">Website Traffic (GA4)</h2><span class="hint" id="ga-hint">ax.trina.app</span></div>
+            <div id="ga4"></div>
+          </section>
+        </div>
       </section>
 
       <section id="view-posts" aria-labelledby="h-posts" hidden>

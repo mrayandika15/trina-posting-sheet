@@ -213,3 +213,21 @@ details.part > summary .len { font-size: 12px; color: var(--text-3); font-varian
   .kpi:last-child { grid-column: 1 / -1; }
 }
 .sync #sync-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+.chart { min-height: 220px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-3); margin-top: 6px; }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.chan { padding: 8px 0; border-top: 1px solid var(--line); }
+.chan:first-child { border-top: 0; padding-top: 0; }
+.chan .row { display: flex; justify-content: space-between; gap: 10px; }
+.chan .name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chan .num { color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chan .bar { margin: 6px 0 2px; }
+.flag { display: block; margin-top: 6px; font-size: 12.5px; color: var(--amber); text-decoration: none; font-weight: 500; }
+.flag:hover { text-decoration: underline; }
+.hnrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; margin: 0 -10px; border-radius: var(--radius-sm); text-decoration: none; transition: background-color .15s; }
+.hnrow:hover { background: var(--subtle); }
+.hnrow .hnt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hnrow .num { color: var(--text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.kpi.muted .v { color: var(--text-3); }
