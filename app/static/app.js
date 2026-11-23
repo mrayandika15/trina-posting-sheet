@@ -252,93 +252,130 @@
     }
   }
 
-  function field(label, text, copyable) {
-    return h('div', { class: 'field' },
-      h('div', { class: 'field-h' }, h('span', { text: label }),
-        copyable ? h('button', { class: 'btn sm', type: 'button', 'aria-label': `Copy ${label.toLowerCase()}`, onclick: (e) => copyText(text, e.currentTarget) }, 'Copy') : h('span', { text: 'Read only' })),
-      h('pre', { text }));
+  // ---------- simple "do this" post cards ----------
+  const enc = encodeURIComponent;
+  const firstLine = (t) => (t || '').replace(/\s+/g, ' ').trim().slice(0, 90) + ((t || '').length > 90 ? '…' : '');
+  const subOf = (where) => ((where || '').match(/r\/([A-Za-z0-9_]+)/) || [])[1];
+
+  // What one click can open, already filled in, and the copy steps that remain.
+  function plan(p) {
+    const parts = p.parts;
+    const body = (i = 0) => parts[i] ? parts[i].body : '';
+    const steps = [];
+    let open = null;
+    if (p.channel === 'X') {
+      open = { label: 'Open X with Part 1 Filled In', href: `https://x.com/intent/post?text=${enc(body(0))}` };
+      steps.push({ n: 'Post Part 1 from the window that opens.' });
+      parts.slice(1).forEach((_, i) => steps.push({ n: `Reply to your last post with Part ${i + 2}.`, copy: body(i + 1), label: `Copy Part ${i + 2}` }));
+    } else if (p.channel === 'Threads') {
+      open = { label: 'Open Threads with the Text Filled In', href: `https://www.threads.net/intent/post?text=${enc(body(0))}` };
+      steps.push({ n: 'Check it’s the Trina account, then press Post.' });
+    } else if (p.channel === 'LinkedIn') {
+      open = { label: 'Open LinkedIn', href: 'https://www.linkedin.com/feed/?shareActive=true' };
+      steps.push({ n: 'Paste the post text and press Post.', copy: body(0), label: 'Copy Post Text' });
+    } else if (p.channel === 'Reddit' && /megathread/i.test(p.format || '')) {
+      const sub = subOf(p.where) || 'selfhosted';
+      open = { label: `Find the Megathread in r/${sub}`, href: `https://www.reddit.com/r/${sub}/search/?q=${enc('New Project Megathread')}&restrict_sr=1&sort=new` };
+      steps.push({ n: 'Open the newest “New Project Megathread” and paste this as a comment (not a new post).', copy: body(0), label: 'Copy Comment' });
+    } else if (p.channel === 'Reddit') {
+      const sub = subOf(p.where) || '';
+      open = { label: `Open r/${sub} with the Post Filled In`, href: `https://www.reddit.com/r/${sub}/submit?title=${enc(p.title || '')}&text=${enc(body(0))}` };
+      steps.push({ n: 'Pick the flair the subreddit asks for, then press Post.' });
+      if (parts[0] && parts[0].comment) steps.push({ n: 'Right after posting, add this as the first comment on your post.', copy: parts[0].comment.replace(/\\n/g, '\n'), label: 'Copy First Comment' });
+    } else if (p.channel === 'GeekNews') {
+      open = { label: 'Open GeekNews', href: 'https://news.hada.io/write' };
+      steps.push({ n: 'Choose the Show type. Paste the GitHub link as the URL.', copy: 'https://github.com/trina-app/trina-ax', label: 'Copy Link' });
+      steps.push({ n: 'Paste the title.', copy: p.title, label: 'Copy Title' });
+      steps.push({ n: 'Paste the text, then submit.', copy: body(0), label: 'Copy Text' });
+    } else if (p.kind === 'facts') {
+      steps.push({ n: 'Hacker News asks for your own words, so there is nothing to copy. When someone asks one of these questions in the Show HN thread, read the facts under Details and answer in your own words.' });
+    } else {
+      steps.push({ n: 'Paste the text on the platform.', copy: body(0), label: 'Copy Text' });
+    }
+    return { open, steps };
   }
 
   function postCard(p) {
     const facts = p.kind === 'facts';
-    const check = p.check || '';
-    const calloutCls = /^FIX FIRST/.test(check) ? 'red' : /^SKIP/.test(check) ? 'grey' : /^NOT VERIFIED/.test(check) ? '' : 'grey';
-    const calloutLead = /^FIX FIRST/.test(check) ? 'Fix first. ' : /^NOT VERIFIED/.test(check) ? 'Check the rules by hand. ' : /^SKIP/.test(check) ? 'Skipped. ' : 'Before posting. ';
-    const cleanCheck = check.replace(/^(FIX FIRST:|NOT VERIFIED, check by hand:|SKIP:)\s*/, '');
+    const done = p.status === 'Posted';
+    const skipped = p.status === 'Skipped';
+    const { open, steps } = plan(p);
+    const check = (p.check || '').replace(/^(FIX FIRST:|NOT VERIFIED, check by hand:|SKIP:)\s*/, '');
+    const needsCheck = /^(FIX FIRST|NOT VERIFIED)/.test(p.check || '');
 
-    const parts = p.parts.map((part, i) => {
-      const label = facts ? part.label : p.parts.length > 1 ? `Part ${i + 1} of ${p.parts.length}` : 'Post';
-      const blocks = [];
-      if (i === 0 && p.title && !facts) blocks.push(field('Title', p.title, true));
-      if (part.body) blocks.push(field(facts ? 'Facts to answer from' : 'Body', part.body, !facts));
-      if (part.comment) blocks.push(field('First comment', part.comment.replace(/\\n/g, '\n'), true));
-      return h('details', { class: 'part', open: (!facts && i === 0 && p.status !== 'Posted') || null },
-        h('summary', {},
-          h('span', { class: 'chev', 'aria-hidden': 'true', text: '›' }),
-          h('span', { class: 'lbl', text: label }),
-          h('span', { class: 'len', text: facts ? '' : `${nf.format([...part.body].length)} chars` })),
-        h('div', { class: 'block' }, blocks));
-    });
-    const card = h('article', { class: 'post', id: `post-${p.id}`, 'data-id': p.id, 'aria-labelledby': `t-${p.id}` },
-      h('div', { class: 'post-h' },
-        h('div', { style: 'min-width:0' },
-          h('div', { class: 'meta' }, h('span', { text: `${day(p.date)} · ${p.time} KST` }), h('span', { class: 'pill', text: phase(p.date) }),
-            h('span', { class: 'avatar', 'aria-hidden': 'true', text: initials(person(p)) }), h('span', { text: p.who })),
-          h('h3', { id: `t-${p.id}`, text: `${p.channel} · ${p.where}` }),
-          h('p', { class: 'fmt', text: facts ? 'Fact sheet. Write each answer yourself; HN asks for no generated text.' : p.format })),
-        pill(p)),
-      check ? h('div', { class: `callout ${calloutCls}` }, h('b', { text: calloutLead }), ...cleanCheck.split(' | ').map((line, i) => i ? h('span', { class: 'cline', text: line }) : line)) : null,
-      p.parts.length && p.parts[0].body ? h('div', { class: 'parts' }, parts) : null,
-      p.status === 'Skipped' ? null : saveForm(p));
-    return card;
+    const head = h('div', { class: 'pc-h' },
+      h('div', { style: 'min-width:0' },
+        h('div', { class: 'meta' }, h('span', { text: `${day(p.date)} · ${p.time} KST` }), h('span', { class: 'avatar', 'aria-hidden': 'true', text: initials(person(p)) }), h('span', { text: person(p) })),
+        h('h3', { id: `t-${p.id}`, text: `${p.channel} · ${p.where}` })),
+      pill(p));
+
+    if (skipped) {
+      return h('article', { class: 'post pc is-skipped', id: `post-${p.id}`, 'data-id': p.id, 'aria-labelledby': `t-${p.id}` }, head,
+        h('p', { class: 'pc-note', text: `Nothing to do. ${firstLine(check)}` }));
+    }
+
+    const list = h('ol', { class: 'pc-steps' },
+      open ? h('li', {}, h('a', { class: 'btn primary', href: open.href, target: '_blank', rel: 'noopener' }, `${open.label} ↗`)) : null,
+      ...steps.map((s) => h('li', {},
+        h('span', { class: 'pc-say', text: s.n }),
+        s.copy ? h('div', { class: 'pc-copy' },
+          h('button', { class: 'btn', type: 'button', onclick: (e) => copyText(s.copy, e.currentTarget) }, s.label),
+          h('span', { class: 'pc-prev', text: firstLine(s.copy) })) : null)));
+
+    const details = h('details', { class: 'pc-more' },
+      h('summary', { text: facts ? 'Details: the facts to answer from' : 'Details: full text and rules' }),
+      h('div', { class: 'pc-more-b' },
+        check ? h('p', { class: 'pc-rule', text: check.replace(/ \| /g, '\n') }) : null,
+        ...p.parts.map((part, i) => h('div', { class: 'field' },
+          h('div', { class: 'field-h' }, h('span', { text: facts ? part.label : p.parts.length > 1 ? `Part ${i + 1}` : 'Text' })),
+          h('pre', { text: part.body })))));
+
+    return h('article', { class: `post pc${done ? ' is-done' : ''}`, id: `post-${p.id}`, 'data-id': p.id, 'aria-labelledby': `t-${p.id}` },
+      head,
+      needsCheck && !done ? h('p', { class: 'pc-warn' }, h('b', { text: 'Before you post: ' }), firstLine(check)) : null,
+      done ? null : list,
+      saveForm(p),
+      details);
   }
 
   function saveForm(p) {
-    const needsLink = p.kind !== 'facts';
-    const ids = { s: `st-${p.id}`, l: `ln-${p.id}`, n: `nt-${p.id}`, e: `er-${p.id}` };
+    const facts = p.kind === 'facts';
+    const done = p.status === 'Posted';
+    const ids = { l: `ln-${p.id}`, e: `er-${p.id}` };
     const err = h('p', { class: 'err', id: ids.e, 'aria-live': 'polite' });
-    const sel = h('select', { id: ids.s, name: 'status' }, ...STATUSES.map((s) => { const o = new Option(s, s); o.selected = s === (p.status === 'In progress' ? 'To review' : p.status); return o; }));
     const link = h('input', { id: ids.l, name: 'link', type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://…', 'aria-describedby': ids.e });
     link.value = p.link || '';
-    const note = h('input', { id: ids.n, name: 'note', type: 'text', autocomplete: 'off', placeholder: 'Note for the team…', maxlength: '500' });
-    note.value = p.notes || '';
-    const save = h('button', { class: 'btn primary', type: 'submit' }, 'Save to Sheet');
-    const markDirty = () => dirty.add(p.id);
-    [sel, link, note].forEach((el) => el.addEventListener('input', markDirty));
+    link.addEventListener('input', () => dirty.add(p.id));
 
-    const form = h('form', { class: 'post-f', novalidate: true, onsubmit: async (e) => {
+    async function send(status, href) {
+      const r = await fetch(`/api/posts/${encodeURIComponent(p.id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, link: href, note: p.notes || '' }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Couldn’t save. Try again.');
+      dirty.delete(p.id);
+      const i = data.posts.findIndex((x) => x.id === p.id);
+      if (i >= 0) data.posts[i] = j.post;
+      render();
+    }
+    const btn = h('button', { class: 'btn primary', type: 'submit' }, done ? 'Update Link' : 'Mark as Posted');
+    const undo = done ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+      try { await send('To review', ''); toast('Moved back to To review.'); } catch (e) { err.textContent = e.message; }
+    } }, 'Undo') : null;
+
+    return h('form', { class: 'pc-done', novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       err.textContent = '';
-      const status = sel.value;
       const href = link.value.trim();
-      if (href && !safeUrl(href)) { err.textContent = 'Paste the full address of the live post, starting with https://.'; link.focus(); return; }
-      if (status === 'Posted' && needsLink && !href) { err.textContent = 'Paste the live post’s link before marking it Posted, so the report can count it.'; link.focus(); return; }
-      save.disabled = true;
-      save.textContent = 'Saving…';
-      try {
-        const r = await fetch(`/api/posts/${encodeURIComponent(p.id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, link: href, note: note.value }) });
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error || 'Couldn’t save. Try again.');
-        dirty.delete(p.id);
-        const i = data.posts.findIndex((x) => x.id === p.id);
-        if (i >= 0) data.posts[i] = j.post;
-        toast(status === 'Posted' ? 'Marked Posted and saved to the sheet.' : 'Saved to the sheet.');
-        render();
-      } catch (e2) {
-        err.textContent = e2.message;
-        toast('Not saved. See the message on the post.', true);
-      } finally {
-        save.disabled = false;
-        save.textContent = 'Save to Sheet';
-      }
+      if (href && !safeUrl(href)) { err.textContent = 'Paste the full address of your post, starting with https://.'; link.focus(); return; }
+      if (!href && !facts) { err.textContent = 'Paste the link to your live post first. Open your post and copy the address from the browser.'; link.focus(); return; }
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try { await send('Posted', href); toast('Marked as posted. Thank you!'); }
+      catch (e2) { err.textContent = e2.message; toast('Not saved. See the message on the post.', true); }
+      finally { btn.disabled = false; btn.textContent = done ? 'Update Link' : 'Mark as Posted'; }
     } },
-      h('label', { for: ids.s }, 'Status', sel),
-      h('label', { class: 'grow', for: ids.l }, needsLink ? 'Published Link' : 'Link to Your Reply (Optional)', link),
-      h('label', { class: 'note', for: ids.n }, 'Note', note),
-      save,
-      safeUrl(p.link) ? h('a', { class: 'done-link', href: p.link, target: '_blank', rel: 'noopener' }, `Open Live Post ↗${p.published ? ` · Posted ${day(p.published)}` : ''}`) : null,
+      h('label', { for: ids.l, text: done ? 'Your post' : (facts ? 'Done answering? Link to your reply (optional)' : 'Last step: paste the link to your post') }),
+      h('div', { class: 'pc-row' }, link, btn, undo),
+      done && safeUrl(p.link) ? h('a', { class: 'done-link', href: p.link, target: '_blank', rel: 'noopener' }, `Open your post ↗${p.published ? ` · posted ${day(p.published)}` : ''}`) : null,
       err);
-    return form;
   }
 
   // ---------- results ----------
