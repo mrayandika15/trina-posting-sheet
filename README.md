@@ -1,56 +1,63 @@
 # trina-posting-sheet
 
-An agent drafts Trina AX launch posts for each channel and writes them into a Google Sheet.
-People review the rows, then copy and paste them into the platform themselves. **Nothing here
-posts anything.** Hacker News, Reddit and community posts come from real people on their own
-accounts.
+An agent researches each channel's current rules, drafts the launch posts, and lays everything
+out in a Google Sheet in the same format Infrasity uses (Plan · Posts · Sources · How to post).
+People review the rows, then copy and paste them into the platform themselves.
+**Nothing here posts anything.**
 
 ```
-config/brief.md ─┐
-config/channels.json ─┼─> Claude (one call per channel) ─> lint ─> out/posts.json ─> Google Sheet
-trina-ax/README.md ─┘                                    (retry once on problems)
+channels.json ─> 1. research (WebFetch/WebSearch: live rules) ─> post / adapt / skip
+                                                          │
+brief.md + trina-ax README ─> 2. draft (follows the rules) ─> 3. lint (retry once)
+                                                          │
+                                   4. Google Sheet: Plan · Posts · Sources · How to post
 ```
 
 ## Use
 
 ```bash
-python3 postsheet.py run --start 2026-11-24          # draft every channel, create a new sheet
-python3 postsheet.py generate --only x-thread,threads # redraft some channels
-python3 postsheet.py check                           # re-run the checks on out/posts.json
-python3 postsheet.py push --sheet-id <id>            # add rows whose ID isn't in the sheet yet
+python3 postsheet.py run --launch 2026-11-22           # research + draft + new sheet (T0 = launch day)
+python3 postsheet.py generate --launch 2026-11-22 --only x-thread,threads
+python3 postsheet.py check                             # re-run the checks on out/posts.json
+python3 postsheet.py push --sheet-id <id>              # append rows/sources not in the sheet yet
 ```
 
-- `--start` is day 0. Each channel's `day` and `time_kst` set the row's date and time.
-- `push --sheet-id` only appends new IDs, so people's Status, Notes and edits are kept.
-- Needs `claude` (logged in) and `gws` on PATH. `gws` uses
-  `GOOGLE_WORKSPACE_CLI_CONFIG_DIR` (default `~/.config/gws-claude-dralaseo`) with the file keyring.
+Needs `claude` (logged in) and `gws` on PATH. `gws` uses `GOOGLE_WORKSPACE_CLI_CONFIG_DIR`
+(default `~/.config/gws-claude-dralaseo`) with the file keyring.
 
 ## The sheet
 
-One row per paste-block (an X thread is five rows: `x-thread.1` … `x-thread.5`).
+| Tab | Columns | Like Infrasity's |
+|---|---|---|
+| **Plan** | Date · Day · Phase (T-1, T0, T+1…) · Workstream · Task · Owner · Why · Source · Done when · Status | "10-day plan" |
+| **Posts** | ID · Date · Time · Channel · Where · Format · Who posts · Title (paste) · Body (paste) · Comment under the post (paste) · Rule check before posting · Source · Status · Published link · Published date · Notes | "OPs" + "Reddit" |
+| **Sources** | Ref · Source · What it supports · Strength and caveats | "Sources" |
+| **How to post** | Steps and rules for the person posting | — |
 
-| Column | Meaning |
-|---|---|
-| Date / Time (KST) | When to post |
-| Who posts | Whose own account |
-| Title (paste), Text (paste) | Copy these as they are |
-| Before posting | One thing to check first. `FIX FIRST` (red) means an automatic check failed |
-| Status | To review → Approved → Posted (row turns green), or Skipped |
-| Posted URL, Notes | Filled by the person |
+Status: To review → Approved → Posted (row turns green) or Skipped (greyed). A red rule check
+means `FIX FIRST` (an automatic check failed), `NOT VERIFIED` (the agent couldn't read the rules
+page, check by hand) or `SKIP` (the channel's rules don't allow this project).
+
+## What the research step decides
+
+- **post**: a normal post is allowed.
+- **adapt**: allowed only in another form, e.g. r/selfhosted's New Project Megathread for projects
+  under 3 months old, or HN, where the guidelines say "Please don't put generated text in HN
+  posts", so the HN rows are fact bullets to answer from, not text to paste.
+- **skip**: the rules exclude us, e.g. r/opensource bans AI-made projects since Oct 2026.
 
 ## Change what it writes
 
-- **Facts and rules**: `config/brief.md`. The agent may only use facts from here and the README.
-- **Channels**: `config/channels.json` — platform, where, who, day, time, format
-  (`post`, `thread`, `replies`), limits, and a one-paragraph brief.
-- **Voice**: `agent/system.md`.
+- Facts and rules: `config/brief.md` (the agent may only use facts from here and the README).
+- Channels: `config/channels.json` — platform, workstream, where, who, day, time, format
+  (`post`, `thread`, `replies`), limits, `research` (URLs + search query), and a brief.
+- Voice: `agent/system.md`. Research behaviour: `agent/research.md`.
 
-## Checks (before anything reaches the sheet)
+## Checks
 
 Length limits per channel (X counts a URL as 23), number of parts, banned phrases (upvote
-requests, hype words, "share one subscription" framing), and Reddit posts must say we built it.
-A failing draft is retried once with the problems listed; anything still failing is marked
-`FIX FIRST` in the sheet.
+requests, hype words, "share one subscription" framing, also in the first comment), and Reddit
+posts must say we built it.
 
 ```bash
 python3 -m unittest discover -s tests

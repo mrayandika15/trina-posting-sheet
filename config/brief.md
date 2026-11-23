@@ -27,6 +27,12 @@ fact that is not here, leave it out. Never invent users, customers, numbers, quo
 - What we kept hearing: "my ChatGPT already knows my work, why start over." Each person set Claude
   up alone, and nothing one person taught it reached the rest of the team. Trina AX is our fix.
 
+## Project facts that community rules depend on
+- Built with heavy use of AI coding agents: 6,885 of 8,948 commits are co-authored by Claude
+  (git log, 2026-11-23). Say so plainly where a community asks; never hide it.
+- First public release: v0.2.2 on 2026-10-28, so the project is under 3 months old.
+- Contributors: 4 (Nov 2026).
+
 ## Approved headline
 - Show HN: Trina AX – Open-source Claude Code server for your whole team
 
