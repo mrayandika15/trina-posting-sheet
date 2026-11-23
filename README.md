@@ -77,3 +77,20 @@ from their own account, then saves the status and live link back to the sheet.
 - It writes only Status, Published link, Published date and Notes. Every save is logged with the
   Tailscale user in `app/data/changes.log`.
 - Restart: `launchctl kickstart -k gui/$(id -u)/com.potenlab.launch-tracker`.
+
+## Scheduled jobs and logins (this Mac)
+
+| Job | When | Plist |
+|---|---|---|
+| Launch Tracker app | always (KeepAlive) | `deploy/com.potenlab.launch-tracker.plist` |
+| AI mention check | Monday 09:00 | `deploy/com.potenlab.ai-mentions.plist` |
+| Weekly "what shipped" posts | Monday 09:30 | `deploy/com.potenlab.weekly-posts.plist` |
+
+Install: `cp deploy/*.plist ~/Library/LaunchAgents/` then `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<file>`.
+
+- **Claude**: scheduled jobs use `CLAUDE_CMD="cswap run --auto --or-default --"`, because the plain `claude` login can expire.
+- **Google Sheets**: gws in `~/.config/gws-claude-dralaseo` (file keyring).
+- **GA4**: property 565563701 (owned by the Trina company Google account). The tracker reads it with a separate
+  read-only gws login in `~/.config/gws-ga-readonly`, whose Google account is a Viewer on the property. Re-login:
+  `GOOGLE_WORKSPACE_CLI_CONFIG_DIR=~/.config/gws-ga-readonly GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file gws auth login --scopes https://www.googleapis.com/auth/analytics.readonly`.
+- **GitHub**: `gh` (stars, traffic, releases). Hacker News: public API, no login.

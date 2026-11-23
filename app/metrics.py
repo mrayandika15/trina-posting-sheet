@@ -24,6 +24,7 @@ DATA = Path(__file__).resolve().parent / "data"
 REPO = os.environ.get("TRACK_REPO", "trina-app/trina-ax")
 SITE = os.environ.get("TRACK_SITE", "ax.trina.app")
 GA4_PROPERTY = os.environ.get("GA4_PROPERTY_ID", "")
+GA_GWS_DIR = os.environ.get("GA_GWS_CONFIG_DIR", str(Path("~/.config/gws-ga-readonly").expanduser()))
 REFRESH_SECONDS = 30 * 60
 
 # referrer host -> channel name used in the posting sheet
@@ -37,6 +38,10 @@ CHANNELS = [
     (r"facebook\.com$", "Facebook"),
     (r"(^|\.)google(\.|$)", "Google search"),
     (r"github\.com$", "GitHub"),
+    (r"^\(direct\)$", "Direct"),
+    (r"chatgpt\.com|openai", "ChatGPT"),
+    (r"perplexity", "Perplexity"),
+    (r"claude\.ai", "Claude"),
     (r"trendshift\.io$", "Trendshift"),
     (r"ax\.trina\.app$|trina\.app$", "Trina website"),
 ]
@@ -139,26 +144,38 @@ def hn_item(item_id: str) -> Optional[dict]:
     return {"points": d.get("points"), "comments": count(d)}
 
 
-def ga4() -> dict:
-    if not GA4_PROPERTY:
-        return {"connected": False, "reason": "No GA4 property is set. Add GA4_PROPERTY_ID and a Google login with Analytics access."}
-    env = dict(os.environ)
-    body = {"dateRanges": [{"startDate": "14daysAgo", "endDate": "today"}],
-            "dimensions": [{"name": "date"}, {"name": "sessionSource"}],
-            "metrics": [{"name": "sessions"}, {"name": "activeUsers"}, {"name": "newUsers"}]}
+def _ga_report(body: dict) -> dict:
+    env = dict(os.environ, GOOGLE_WORKSPACE_CLI_CONFIG_DIR=GA_GWS_DIR, GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND="file")
     r = subprocess.run(["gws", "analyticsdata:v1beta", "properties", "runReport",
                         "--params", json.dumps({"property": f"properties/{GA4_PROPERTY}"}), "--json", json.dumps(body)],
                        capture_output=True, text=True, env=env, timeout=60)
     if r.returncode != 0:
-        msg = (r.stderr or r.stdout).strip()[-300:]
-        return {"connected": False, "reason": f"GA4 refused the request. The Google login needs Analytics read access to this property. ({msg})"}
-    out = json.loads(r.stdout[r.stdout.find("{"):])
+        raise RuntimeError((r.stderr or r.stdout).strip()[-300:])
+    return json.loads(r.stdout[r.stdout.find("{"):])
+
+
+def ga4() -> dict:
+    if not GA4_PROPERTY:
+        return {"connected": False, "reason": "No GA4 property is set. Add GA4_PROPERTY_ID and a Google login with Analytics access."}
+    rng = [{"startDate": "28daysAgo", "endDate": "today"}]
+    try:
+        by_source = _ga_report({"dateRanges": rng, "dimensions": [{"name": "date"}, {"name": "sessionSource"}],
+                                "metrics": [{"name": "sessions"}, {"name": "activeUsers"}, {"name": "newUsers"}], "limit": 5000})
+        events = _ga_report({"dateRanges": rng, "dimensions": [{"name": "eventName"}],
+                             "metrics": [{"name": "eventCount"}, {"name": "totalUsers"}], "limit": 100})
+    except Exception as e:  # noqa: BLE001
+        return {"connected": False, "reason": f"GA4 refused the request. The tracker's read-only Google login (gws in {GA_GWS_DIR}) needs to be signed in, with Viewer access to property {GA4_PROPERTY}. ({str(e)[:200]})"}
     rows = []
-    for row in out.get("rows", []):
+    for row in by_source.get("rows", []):
         d, src = (x["value"] for x in row["dimensionValues"])
         s, u, n = (int(x["value"]) for x in row["metricValues"])
         rows.append({"date": f"{d[:4]}-{d[4:6]}-{d[6:]}", "source": src, "channel": channel_of(src), "sessions": s, "users": u, "newUsers": n})
-    return {"connected": True, "property": GA4_PROPERTY, "rows": rows}
+    ev = []
+    for row in events.get("rows", []):
+        name = row["dimensionValues"][0]["value"]
+        c, u = (int(x["value"]) for x in row["metricValues"])
+        ev.append({"event": name, "count": c, "users": u})
+    return {"connected": True, "property": GA4_PROPERTY, "rows": rows, "events": sorted(ev, key=lambda e: -e["count"])}
 
 
 def collect() -> dict:

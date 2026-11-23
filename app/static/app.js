@@ -424,7 +424,7 @@
         kpi('Stars since launch', `+${nf.format(since)}`, t0 ? `Since ${day(t0)} (T0)` : 'Launch day not set'),
         kpi('Repo visitors', nf.format(g.views14.uniques), `${nf.format(g.views14.count)} views, last 14 days`),
         kpi('HN mentions', nf.format((results.hn || []).length), 'Stories and comments'),
-        ga == null ? kpi('Site sessions', '—', 'GA4 not connected yet', '', 'muted') : kpi('Site sessions', nf.format(ga), 'ax.trina.app, last 14 days'),
+        ga == null ? kpi('Site sessions', '—', 'GA4 not connected yet', '', 'muted') : kpi('Site sessions', nf.format(ga), 'ax.trina.app, last 28 days'),
       );
       drawStars(g.starsByDay, t0);
       drawChannels(g.channels);
@@ -495,13 +495,23 @@
   function drawGA(ga) {
     const box = $('#ga4');
     if (ga && ga.connected) {
+      const total = ga.rows.reduce((a, r) => a + r.sessions, 0);
+      const fresh = ga.rows.reduce((a, r) => a + r.newUsers, 0);
       const by = new Map();
       ga.rows.forEach((r) => by.set(r.channel, (by.get(r.channel) || 0) + r.sessions));
       const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 8);
       const max = Math.max(1, ...top.map((t) => t[1]));
-      box.replaceChildren(...top.map(([ch, n]) => h('div', { class: 'chan' },
-        h('div', { class: 'row' }, h('span', { class: 'name', text: ch }), h('span', { class: 'num', text: `${nf.format(n)} sessions` })),
-        h('div', { class: 'bar' }, h('i', { style: `width:${(n / max) * 100}%` })))));
+      const KEY = { cta_click: 'Button clicks (sign up, download, GitHub…)', pricing_view: 'Pricing section seen', video_play: 'Video played', lang_switch: 'Language switched' };
+      const keyEvents = (ga.events || []).filter((e) => KEY[e.event]);
+      $('#ga-hint').textContent = 'ax.trina.app · last 28 days';
+      box.replaceChildren(
+        h('div', { class: 'kv', style: 'margin-bottom:12px' }, h('span', { class: 'k', text: 'Sessions' }), h('span', { class: 'v', text: nf.format(total) }), h('span', { class: 'k', text: 'New visitors' }), h('span', { class: 'v', text: nf.format(fresh) })),
+        total ? null : h('p', { class: 'sub', style: 'margin-bottom:10px', text: 'Connected. GA4 only started collecting on Nov 23, so numbers fill in over the next hours (reports can lag up to a day).' }),
+        ...top.map(([ch, n]) => h('div', { class: 'chan' },
+          h('div', { class: 'row' }, h('span', { class: 'name', text: ch }), h('span', { class: 'num', text: `${nf.format(n)} sessions` })),
+          h('div', { class: 'bar' }, h('i', { style: `width:${(n / max) * 100}%` })))),
+        keyEvents.length ? h('p', { class: 'hint', style: 'margin-top:12px;margin-bottom:4px', text: 'Key actions on the site' }) : null,
+        ...keyEvents.map((e) => h('div', { class: 'chan' }, h('div', { class: 'row' }, h('span', { class: 'name', text: KEY[e.event] }), h('span', { class: 'num', text: `${nf.format(e.count)} times · ${nf.format(e.users)} people` })))));
       return;
     }
     box.replaceChildren(h('div', { class: 'callout', style: 'margin:0' },
@@ -672,7 +682,7 @@
         ['AI mentions', d.ai ? aiLine(d.ai) : 'Not checked yet'],
         ['Lists & directories', d.lists.length ? `${submitted.length} submitted, ${ready.length} ready, ${d.lists.length} researched` : 'Research not finished'],
         ['Good first issues', d.issues.length ? `${d.issues.length} drafted for review` : 'Not drafted yet'],
-        ['Website traffic (GA4)', d.ga && d.ga.connected ? 'Connected' : 'Not connected: the site has no GA4 tag yet'],
+        ['Website traffic (GA4)', d.ga && d.ga.connected ? `${nf.format(d.ga.rows.reduce((a, r) => a + r.sessions, 0))} sessions, ${nf.format(d.ga.rows.reduce((a, r) => a + r.newUsers, 0))} new visitors (28 days)` : 'Not connected yet'],
       ])),
       sec('Posts', h('div', {}, ...d.posts.map((p) => h('div', { class: 'srow rrow', style: 'margin:0;cursor:default' }, h('span', { class: 't', text: day(p.date) }), h('span', { class: 'c', text: `${p.channel} · ${p.where}` }), h('span', { class: 'p', text: person(p) }), safeUrl(p.link) ? h('a', { href: p.link, target: '_blank', rel: 'noopener', class: 'pill posted' }, 'Posted ↗') : pill(p))))),
       d.g ? sec('Visitors by Channel (GitHub, 14 days)', kv(d.g.channels.map((c) => [c.channel, `${nf.format(c.uniques)} ${c.uniques === 1 ? 'person' : 'people'}, ${nf.format(c.views)} views`]))) : null,

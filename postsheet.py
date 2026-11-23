@@ -15,6 +15,7 @@ import concurrent.futures as cf
 import datetime as dt
 import json
 import os
+import shlex
 import re
 import subprocess
 import sys
@@ -22,6 +23,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "out" / "posts.json"
+# How to start Claude Code. Scheduled jobs set CLAUDE_CMD="cswap run --auto --or-default --" because the
+# plain `claude` login can expire; cswap picks a logged-in account (the same thing the shell alias does).
+CLAUDE_CMD = shlex.split(os.environ.get("CLAUDE_CMD", "claude"))
 KST = dt.timezone(dt.timedelta(hours=9))
 TODAY = dt.datetime.now(KST).date().isoformat()
 
@@ -79,7 +83,7 @@ RESEARCH_SCHEMA = {
 # ---------- Claude ----------
 
 def ask_claude(system: str, prompt: str, schema: dict, model: str | None, tools: str = "") -> dict:
-    cmd = ["claude", "-p", prompt, "--system-prompt", system, "--tools", tools,
+    cmd = [*CLAUDE_CMD, "-p", prompt, "--system-prompt", system, "--tools", tools,
            "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
            "--json-schema", json.dumps(schema)]
     if tools:

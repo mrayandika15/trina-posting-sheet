@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import re
 import subprocess
 import sys
@@ -34,6 +35,9 @@ from typing import Callable
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS_FILE = ROOT / "config" / "prompts.json"
 DATA_DIR = ROOT / "app" / "data" / "ai-mentions"
+# How to start Claude Code. Scheduled jobs set CLAUDE_CMD="cswap run --auto --or-default --" because the
+# plain `claude` login can expire; cswap picks a logged-in account (the same thing the shell alias does).
+CLAUDE_CMD = shlex.split(os.environ.get("CLAUDE_CMD", "claude"))
 KST = timezone(timedelta(hours=9))
 
 US = "Trina AX"
@@ -144,7 +148,7 @@ def make_error(prompt: dict, engine: str, err: str) -> dict:
 # ---------------------------------------------------------------- engines
 
 def _claude_one(prompt: dict) -> dict:
-    cmd = ["claude", "-p", prompt["prompt"], "--tools", "WebSearch", "--allowedTools", "WebSearch",
+    cmd = [*CLAUDE_CMD, "-p", prompt["prompt"], "--tools", "WebSearch", "--allowedTools", "WebSearch",
            "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
            "--system-prompt", CLAUDE_SYSTEM, "--json-schema", json.dumps(CLAUDE_SCHEMA)]
     try:
