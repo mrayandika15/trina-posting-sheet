@@ -219,46 +219,6 @@ class Browser(Base):
         self.assertNotIn('a"; evil', script)
 
 
-class Discord(Base):
-    HOOK = "https://discord.com/api/webhooks/123/abc-DEF"
-
-    def test_missing_webhook(self):
-        self.assertEqual(channels.publish_discord("x", True, {})["outcome"], "needs_human")
-
-    def test_rehearsal_never_posts(self):
-        calls = []
-
-        def req(url, method="GET", payload=None):
-            calls.append(method)
-            return {"guild_id": "1"}
-        self.assertEqual(channels.publish_discord("x", False, {"DISCORD_WEBHOOK_URL": self.HOOK}, req)["outcome"], "rehearsed")
-        self.assertEqual(calls, ["GET"])
-
-    def test_live_url_and_no_mentions(self):
-        sent = {}
-
-        def req(url, method="GET", payload=None):
-            if method == "POST":
-                sent.update(url=url, payload=payload)
-                return {"id": "9", "channel_id": "8"}
-            return {"guild_id": "7"}
-        res = channels.publish_discord("x", True, {"DISCORD_WEBHOOK_URL": self.HOOK}, req)
-        self.assertEqual(res["url"], "https://discord.com/channels/7/8/9")
-        self.assertTrue(sent["url"].endswith("?wait=true"))
-        self.assertEqual(sent["payload"]["allowed_mentions"], {"parse": []})
-
-    def test_lost_response_is_unknown(self):
-        def req(url, method="GET", payload=None):
-            if method == "POST":
-                raise urllib.error.URLError("timeout")
-            return {"guild_id": "7"}
-        res = channels.publish_discord("x", True, {"DISCORD_WEBHOOK_URL": self.HOOK}, req)
-        self.assertEqual((res["outcome"], res["clicked"]), ("unknown", True))
-
-    def test_redact_hides_webhook(self):
-        self.assertNotIn("abc-DEF", channels.redact(f"failed {self.HOOK}"))
-
-
 class Notify(Base):
     def test_notify_failure_is_contained(self):
         fake = mock.Mock(notify_run=mock.Mock(side_effect=RuntimeError("down")))

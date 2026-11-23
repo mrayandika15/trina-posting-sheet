@@ -1,4 +1,4 @@
-"""Who handles a post: the automation, a person, or nobody (retired). Shared by the publisher, notifier and tracker."""
+"""Who handles a post: the automation, a person, or nobody (retired). Shared by the publisher and notifier."""
 from __future__ import annotations
 
 import json
@@ -16,7 +16,7 @@ def base_id(post_id: str) -> str:
 def route(post_id: str, channel: str) -> str:
     """Return 'auto', 'human' or 'retired'. Only weekly posts on automatic channels publish by themselves."""
     pid = base_id(post_id)
-    if pid in CONFIG["retired_post_ids"]:
+    if pid in CONFIG["retired_post_ids"] or channel in CONFIG.get("dropped_channels", []):
         return "retired"
     if pid.startswith("weekly-") and channel in CONFIG["auto_channels"] and channel_enabled(channel):
         return "auto"

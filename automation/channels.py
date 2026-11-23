@@ -21,10 +21,8 @@ from typing import Callable
 from automation import policy
 
 ENV_FILE = Path("~/.config/trina-launch/env").expanduser()
-ENV_KEYS = ("TRINA_ROOM_WEBHOOK_URL", "DISCORD_WEBHOOK_URL", "ASIDE_PROFILE")
+ENV_KEYS = ("TRINA_ROOM_WEBHOOK_URL", "ASIDE_PROFILE")
 ASIDE_TIMEOUT = 150  # the REPL itself stops at 120s
-DISCORD_LIMIT = 2000
-WEBHOOK_RE = re.compile(r"^https://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+$")
 SECRET_RE = re.compile(r"https://\S*(?:webhook|hooks)\S*|(?:token|key|secret)=\S+", re.I)
 PERMALINKS = {
     "X": r"^https://(?:x|twitter)\.com/{handle}/status/\d+",
@@ -243,48 +241,10 @@ def publish_browser(channel: str, text: str, live: bool, secrets: dict,
     return _result(outcome if outcome in ("needs_human", "failed") else "failed", error=error)
 
 
-# ---------- Discord ----------
-
-def _request(url: str, method: str = "GET", payload: dict | None = None) -> dict:
-    data = json.dumps(payload).encode() if payload is not None else None
-    req = urllib.request.Request(url, data=data, method=method, headers={
-        "Content-Type": "application/json", "User-Agent": "trina-posting-sheet (internal)"})
-    with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310 (URL validated by WEBHOOK_RE)
-        return json.loads(resp.read().decode() or "{}")
-
-
-def publish_discord(text: str, live: bool, secrets: dict, request: Callable = _request) -> dict:
-    hook = secrets.get("DISCORD_WEBHOOK_URL") or ""
-    if not WEBHOOK_RE.match(hook):
-        return _result("needs_human", error="DISCORD_WEBHOOK_URL is missing or malformed")
-    if len(text) > DISCORD_LIMIT:
-        return _result("needs_human", error=f"text is {len(text)} chars, Discord limit {DISCORD_LIMIT}")
-    try:
-        info = request(hook)
-    except urllib.error.HTTPError as e:
-        return _result("needs_human" if e.code in (401, 403, 404) else "failed", error=f"webhook check: HTTP {e.code}")
-    except (urllib.error.URLError, OSError, ValueError) as e:
-        return _result("failed", error=f"webhook check: {type(e).__name__}")
-    if not live:
-        return _result("rehearsed")
-    try:
-        msg = request(hook + "?wait=true", "POST", {"content": text, "allowed_mentions": {"parse": []}})
-    except urllib.error.HTTPError as e:
-        if e.code < 500 and e.code != 408:  # Discord refused it, so nothing was sent
-            return _result("failed", error=f"Discord HTTP {e.code}")
-        return _result("unknown", error=f"Discord HTTP {e.code}", clicked=True)
-    except (urllib.error.URLError, OSError, ValueError) as e:
-        return _result("unknown", error=f"Discord response lost: {type(e).__name__}", clicked=True)
-    guild, chan, mid = info.get("guild_id"), msg.get("channel_id"), msg.get("id")
-    if not (guild and chan and mid):
-        return _result("unknown", error="sent, but the message link could not be built", clicked=True)
-    return _result("published", url=f"https://discord.com/channels/{guild}/{chan}/{mid}", clicked=True)
-
-
 # ---------- dispatch ----------
 
 def implemented(channel: str) -> bool:
-    return channel in ("X", "Threads", "Discord")
+    return channel in ("X", "Threads")
 
 
 def publish_linkedin(text: str, live: bool, secrets: dict) -> dict:
@@ -298,6 +258,4 @@ def publish(channel: str, text: str, live: bool, secrets: dict) -> dict:
         return _result("not_enabled", error=f"{channel} is disabled")
     if channel in ("X", "Threads"):
         return publish_browser(channel, text, live, secrets)
-    if channel == "Discord":
-        return publish_discord(text, live, secrets)
     return publish_linkedin(text, live, secrets)

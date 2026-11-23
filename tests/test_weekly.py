@@ -60,21 +60,20 @@ class Rows(unittest.TestCase):
         x = wk.CHANNELS[0]
         self.assertEqual([], wk.check(x, "a" * 240 + " " + wk.RELEASES_URL + "/tag/v0.13.1-and-more-long-path"))
         self.assertTrue(any("limit 270" in e for e in wk.check(x, "a" * 271)))
-        self.assertTrue(any("banned" in e for e in wk.check(wk.CHANNELS[3], "A seamless update")))
+        self.assertTrue(any("banned" in e for e in wk.check(wk.CHANNELS[2], "A seamless update")))
 
     def test_build_rows(self):
         monday = dt.date(2026, 11, 23)
         drafts = {"x": {"body": "x text", "lint": []}, "threads": {"body": "t", "lint": ["too long"]},
-                  "linkedin": {"body": "l", "lint": []}, "discord": {"body": "d", "lint": []}}
+                  "linkedin": {"body": "l", "lint": []}}
         rows = wk.build_rows(monday, drafts, "https://l", existing={"weekly-2026w48-linkedin"})
-        self.assertEqual(["weekly-2026w48-x", "weekly-2026w48-threads", "weekly-2026w48-discord"], [r[0] for r in rows])
+        self.assertEqual(["weekly-2026w48-x", "weekly-2026w48-threads"], [r[0] for r in rows])
         byid = {r[0]: dict(zip(ps.POSTS_HEADER, r)) for r in rows}
         x = byid["weekly-2026w48-x"]
         self.assertEqual(("2026-11-23", "10:00", "X", "Dion", "Post", "To review", "x text", "https://l", ""),
                          (x["Date (KST)"], x["Time (KST)"], x["Channel"], x["Who posts"], x["Format"],
                           x["Status"], x["Body (paste)"], x["Source"], x["Title (paste)"]))
         self.assertEqual(wk.RULE_CHECK, x["Rule check before posting"])
-        self.assertEqual("Raka", byid["weekly-2026w48-discord"]["Who posts"])
         self.assertTrue(byid["weekly-2026w48-threads"]["Rule check before posting"].startswith("FIX FIRST: too long | Weekly"))
         self.assertTrue(all(len(r) == len(ps.POSTS_HEADER) for r in rows))
 

@@ -3,7 +3,7 @@
 
 Collects the GitHub releases (and matching CHANGELOG.md sections) published in the week before
 the run week, asks Claude to pick the 1-3 changes users would notice most, drafts posts for X,
-Threads, LinkedIn and Discord, and appends them to the Posts tab. Nothing here posts anything.
+Threads and LinkedIn, and appends them to the Posts tab. Nothing here posts anything.
 
   python3 weekly.py run [--dry-run] [--week YYYY-MM-DD] [--model NAME]
 
@@ -46,11 +46,6 @@ CHANNELS = [
      "limits": {"title": 0, "part": 1300},
      "brief": "For team leads and managers, not developers. What changed this week and what it means for a "
               "team using it day to day. 60-180 words, at most 1,300 characters. No title. Put the link in the text."},
-    {"id": "discord", "platform": "Discord", "where": "Trina AX Discord #announcements", "who": "Raka", "format": "post",
-     "limits": {"title": 0, "part": 1800},
-     "brief": "An announcement for people already using Trina AX. One short opening line, then a bullet list "
-              "with one bullet per change (you may use **bold** for the change's name), then the link. "
-              "At most 1,800 characters. No title, no @everyone."},
 ]
 
 PICK_SCHEMA = {

@@ -33,7 +33,6 @@ Needs `claude` (logged in) and `gws` on PATH. `gws` uses `GOOGLE_WORKSPACE_CLI_C
 | **Posts** | ID · Date · Time · Channel · Where · Format · Who posts · Title (paste) · Body (paste) · Comment under the post (paste) · Rule check before posting · Source · Status · Published link · Published date · Notes | "OPs" + "Reddit" |
 | **Sources** | Ref · Source · What it supports · Strength and caveats | "Sources" |
 | **How to post** | Steps and rules for the person posting | — |
-| **Tracker** (first tab) | A live mirror of Posts, read by the launch tracker dashboard. Don't edit it; edit Posts | — |
 
 Status: To review → Approved → Posted (row turns green) or Skipped (greyed). A red rule check
 means `FIX FIRST` (an automatic check failed), `NOT VERIFIED` (the agent couldn't read the rules
@@ -64,25 +63,13 @@ posts must say we built it.
 python3 -m unittest discover -s tests
 ```
 
-## Launch Tracker app
-
-A small web app on top of the sheet: an overview (posted vs. planned, overdue, next up, by
-person, schedule) and a Posts view where each person copies the text with one click, posts it
-from their own account, then saves the status and live link back to the sheet.
-
-- Code: `app/server.py` (Python standard library + `gws`) and `app/static/`.
-- Runs under launchd (`~/Library/LaunchAgents/com.potenlab.launch-tracker.plist`) on
-  `127.0.0.1:8791`, published tailnet-only with `tailscale serve --bg --https=8790 http://127.0.0.1:8791`.
-- URL: https://potenlab-macbookpro.tail38376d.ts.net:8790
-- It writes only Status, Published link, Published date and Notes. Every save is logged with the
-  Tailscale user in `app/data/changes.log`.
-- Restart: `launchctl kickstart -k gui/$(id -u)/com.potenlab.launch-tracker`.
 
 ## Scheduled jobs and logins (this Mac)
 
 | Job | When | Plist |
 |---|---|---|
-| Launch Tracker app | always (KeepAlive) | `deploy/com.potenlab.launch-tracker.plist` |
+| Trina AX card for human work | daily 09:00 KST | `deploy/com.potenlab.human-queue.plist` |
+| Auto publish | Monday 10:00 KST (not loaded until rehearsed) | `deploy/com.potenlab.auto-publish.plist` |
 | AI mention check | Monday 09:00 | `deploy/com.potenlab.ai-mentions.plist` |
 | Weekly "what shipped" posts | Monday 09:30 | `deploy/com.potenlab.weekly-posts.plist` |
 
@@ -90,18 +77,15 @@ Install: `cp deploy/*.plist ~/Library/LaunchAgents/` then `launchctl bootstrap g
 
 - **Claude**: scheduled jobs use `CLAUDE_CMD="cswap run --auto --or-default --"`, because the plain `claude` login can expire.
 - **Google Sheets**: gws in `~/.config/gws-claude-dralaseo` (file keyring).
-- **GA4**: property 565563701 (owned by the Trina company Google account). The tracker reads it with a separate
-  read-only gws login in `~/.config/gws-ga-readonly`, whose Google account is a Viewer on the property. Re-login:
-  `GOOGLE_WORKSPACE_CLI_CONFIG_DIR=~/.config/gws-ga-readonly GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file gws auth login --scopes https://www.googleapis.com/auth/analytics.readonly`.
 - **GitHub**: `gh` (stars, traffic, releases). Hacker News: public API, no login.
 
 ## Automatic publishing
 
 `automation/` publishes only rows where `automation.policy.route()` returns `auto`: weekly posts on X (@trina_ax),
-Threads (trina.team.ax) and Discord. LinkedIn stays a human item until it is added to `enabled_channels`.
+and Threads (trina.team.ax). LinkedIn stays a human item until it is added to `enabled_channels`.
 
 - Run: `python3 -m automation.publisher run` rehearses (fills the composer, never presses Post). `--live` publishes, and only from `first_live_date` in `config/automation.json`.
-- Each post gets one attempt. Failed, unknown or missed posts go to a person through a Trina AX card and the tracker's Needs You page.
+- Each post gets one attempt. Failed, unknown or missed posts go to a person through a Trina AX card, with the text in the sheet.
 - Daily card for human work: `python3 -m automation.notify queue [--dry-run]`.
 - Secrets live in `~/.config/trina-launch/env`, never in this repo.
 - launchd uses this Mac's clock (WIB): 07:00 AI check, 07:30 weekly drafts, 08:00 publish on Mondays = 09:00, 09:30, 10:00 KST.

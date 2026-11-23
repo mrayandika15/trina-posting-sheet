@@ -3,7 +3,7 @@
 The room's inbound "Other" app reads JSON {title, text, link, thread}. Good to know (server/src/rooms/apps):
 - A card never mentions anyone: "@" is escaped and messages are stored with mentions '[]'. Owners are written by name.
 - The card shows the title and the first 3 lines; the full text (max 4000 characters) stays in the message.
-- Blank lines are dropped and Slack-style <...> tokens are rewritten, so exact copy text lives in the tracker.
+- Blank lines are dropped and Slack-style <...> tokens are rewritten, so exact copy text lives in the sheet.
 - Without `thread`, identical text within 60 minutes becomes a reply to the first card, so each text names its item.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ ENV_FILE = Path("~/.config/trina-launch/env").expanduser()
 ENV_KEY = "TRINA_ROOM_WEBHOOK_URL"
 NOTIFIED_FILE = ROOT / "app" / "data" / "automation" / "notified.json"
 SHEET_ID = "1QEUztXdCRNI19CRWGCVRcKKZ1qh6UxNRuMYsfiAIlxY"
-TRACKER = "https://potenlab-macbookpro.tail38376d.ts.net:8790/"
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1QEUztXdCRNI19CRWGCVRcKKZ1qh6UxNRuMYsfiAIlxY/edit"
 KST = dt.timezone(dt.timedelta(hours=9))
 
 TITLE_MAX = 200
@@ -52,8 +52,8 @@ SLACK_TOKEN_RE = re.compile(r"<[^<>|\s]+(?:\|[^<>]*)?>")
 Sender = Callable[[str, bytes, dict, int], int]
 
 ALERTS = {
-    "failed": ("did not go out", "Post it by hand from the tracker, then save the link and mark it Posted."),
-    "needs_human": ("needs a person before it can go out", "Open it in the tracker, sort it out, post it, then save the link."),
+    "failed": ("did not go out", "Post it by hand from the sheet, then save the link and mark it Posted."),
+    "needs_human": ("needs a person before it can go out", "Open it in the sheet, sort it out, post it, then save the link."),
     "unknown": ("may or may not have gone out",
                 "Check the account first. If it is live, save the link. Post it only if it is not there."),
     "missed": ("missed its scheduled time", "Check it is still right to post, then post it and save the link."),
@@ -143,7 +143,7 @@ def send_card(title: str, text: str, link: Optional[str] = None, thread: Optiona
     if thread:
         payload["thread"] = _one_line(thread, 200)
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    headers = {"Content-Type": "application/json", "User-Agent": "launch-tracker-notifier/1",
+    headers = {"Content-Type": "application/json", "User-Agent": "launch-notifier/1",
                "Idempotency-Key": idem or uuid.uuid4().hex}
     problem = ""
     for attempt in range(2):
@@ -163,8 +163,8 @@ def send_card(title: str, text: str, link: Optional[str] = None, thread: Optiona
     raise NotifyError(f"Card not delivered: {problem}.")
 
 
-def tracker_link(post_id: str) -> str:
-    return f"{TRACKER}?view=posts#post-{urllib.parse.quote(base_id(post_id), safe='')}"
+def sheet_link(post_id: str) -> str:
+    return f"{SHEET_URL}#gid=1"
 
 
 def _today() -> dt.date:
@@ -194,14 +194,14 @@ def alert_card(item: dict) -> dict:
     copy = str(item.get("text") or "").strip()
     # never offer ready-to-paste text while it may already be live, or when the room would rewrite it
     if copy and status != "unknown" and not SLACK_TOKEN_RE.search(copy):
-        label = "\nText to copy (the tracker has the exact formatting):\n"
-        marker = "\n[Cut here. The full text is in the tracker.]"
+        label = "\nText to copy (the sheet has the exact formatting):\n"
+        marker = "\n[Cut here. The full text is in the sheet.]"
         room = TEXT_MAX - _units(body) - _units(label)
         if room > 200:
             if _units(copy) > room:
                 copy = clip(copy, room - _units(marker)) + marker
             body += label + copy
-    return {"title": f"Action needed: {channel} post {what} ({base_id(pid)})", "text": body, "link": tracker_link(pid)}
+    return {"title": f"Action needed: {channel} post {what} ({base_id(pid)})", "text": body, "link": sheet_link(pid)}
 
 
 def log_card(items: list, day: dt.date) -> dict:
@@ -209,7 +209,7 @@ def log_card(items: list, day: dt.date) -> dict:
              for i in items]
     count = len(items)
     return {"title": f"Launch automation: {count} post{'s' if count != 1 else ''} went out",
-            "text": clip(f"Published {day.isoformat()} KST\n" + "\n".join(lines), TEXT_MAX), "link": f"{TRACKER}?view=posts"}
+            "text": clip(f"Published {day.isoformat()} KST\n" + "\n".join(lines), TEXT_MAX), "link": f"{SHEET_URL}?view=posts"}
 
 
 def notify_run(results: list, sender: Optional[Sender] = None, today: Optional[dt.date] = None) -> dict:
@@ -274,7 +274,7 @@ def queue_items(post_values: list, list_values: list, today: dt.date) -> list:
     items = []
     for pid, parts in grouped.items():
         channel = parts[0].get("Channel", "")
-        if route(pid, channel) != "human" or parts[0].get("Status") == "Skipped":  # same rule as the tracker
+        if route(pid, channel) != "human" or parts[0].get("Status") == "Skipped":  # human items only
             continue
         waiting = [p for p in parts if p.get("Status") not in DONE_ROW]
         dated = []
@@ -296,14 +296,14 @@ def queue_items(post_values: list, list_values: list, today: dt.date) -> list:
         lines = [f"Owner: {owner}",
                  f"Due: {when} KST" + (f", {late} day{'s' if late != 1 else ''} overdue" if late else ", today"),
                  f"Status: {status}{size}",
-                 "What to do: review it, post it from your own account, then save the link in the tracker.",
+                 "What to do: review it, post it from your own account, then save the link in the sheet.",
                  f"Post: {pid}"]
         check = parts[0].get("Rule check before posting", "")
         if check.startswith(("FIX FIRST", "NOT VERIFIED")):
             lines.insert(3, _one_line(f"Rule check first: {check}", 200))
         title = f"{'Overdue' if late else 'Due today'}: {channel} post for {owner} ({pid})"
         items.append({"key": f"post:{pid}", "overdue": late > 0, "late": late, "title": title, "text": "\n".join(lines),
-                      "link": tracker_link(pid), "fp": _fingerprint(due, owner, sorted(p.get("Status", "") for p in parts), late > 0)})
+                      "link": sheet_link(pid), "fp": _fingerprint(due, owner, sorted(p.get("Status", "") for p in parts), late > 0)})
     items.sort(key=lambda i: (-i["late"], i["key"]))
     ready = [r for r in _table(list_values) if r.get("Decision") == "Ready" and r.get("Status", "") in OPEN_LIST]
     if ready:
@@ -314,7 +314,7 @@ def queue_items(post_values: list, list_values: list, today: dt.date) -> list:
                           "What to do: open Lists, submit with the prepared text, then save the status and link.",
                           _one_line(f"Next: {shown}")])
         items.append({"key": "lists:ready", "overdue": True, "late": 0, "title": f"Lists: {len(ready)} ready to submit",
-                      "text": text, "link": f"{TRACKER}?view=lists", "fp": _fingerprint(sorted(r["ID"] for r in ready))})
+                      "text": text, "link": SHEET_URL, "fp": _fingerprint(sorted(r["ID"] for r in ready))})
     return items
 
 
@@ -395,7 +395,7 @@ def main(argv: Optional[list] = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "test":
-            status = send_card("Launch automation: test card", "Setup test from the launch tracker. No action needed.", TRACKER)
+            status = send_card("Launch automation: test card", "Setup test from the launch automation. No action needed.", SHEET_URL)
             print(f"sent: HTTP {status}")
             return 0
         result = notify_human_queue(dry_run=args.dry_run)

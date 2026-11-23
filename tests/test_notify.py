@@ -131,7 +131,7 @@ class NotifyRun(Base):
     def test_one_log_and_one_alert_per_problem(self):
         results = [{"post_id": "weekly-1-x", "channel": "X", "status": "posted", "url": "https://x.com/1"},
                    {"post_id": "weekly-1-threads", "channel": "Threads", "status": "published", "url": "https://t.test/2"}]
-        results += [{"post_id": f"p{i}.2", "channel": "Discord", "status": s, "error": "boom", "owner": "Raka", "text": "copy me"}
+        results += [{"post_id": f"p{i}.2", "channel": "Threads", "status": s, "error": "boom", "owner": "Raka", "text": "copy me"}
                     for i, s in enumerate(["failed", "needs_human", "unknown", "missed"])]
         fake = Fake()
         self.assertEqual(notify.notify_run(results, sender=fake, today=DAY), {"sent": 5, "failed": []})
@@ -139,7 +139,7 @@ class NotifyRun(Base):
         self.assertIn("https://x.com/1", log["text"])
         self.assertIn("Threads", log["text"])
         self.assertEqual(len(alerts), 4)
-        self.assertTrue(alerts[0]["link"].endswith("?view=posts#post-p0"))
+        self.assertTrue(alerts[0]["link"].endswith("#gid=1"))
         self.assertIn("Owner: Raka", alerts[0]["text"])
         self.assertNotIn("@", alerts[0]["text"])
         self.assertIn("copy me", alerts[0]["text"])
@@ -148,7 +148,7 @@ class NotifyRun(Base):
     def test_long_copy_text_cut_cleanly(self):
         card = notify.alert_card({"post_id": "p", "channel": "X", "status": "failed", "text": "word " * 2000})
         self.assertLessEqual(notify._units(card["text"]), notify.TEXT_MAX)
-        self.assertTrue(card["text"].endswith("[Cut here. The full text is in the tracker.]"))
+        self.assertTrue(card["text"].endswith("[Cut here. The full text is in the sheet.]"))
 
     def test_text_the_room_would_rewrite_is_left_out(self):
         card = notify.alert_card({"post_id": "p", "channel": "X", "status": "failed", "text": "see <https://a.test|here>"})
@@ -180,7 +180,7 @@ class Queue(Base):
         self.assertEqual(len(fake.cards), 1)
         self.assertIn("(hn)", fake.cards[0]["title"])
         self.assertIn("2 parts open", fake.cards[0]["text"])
-        self.assertTrue(fake.cards[0]["link"].endswith("#post-hn"))
+        self.assertTrue(fake.cards[0]["link"].endswith("#gid=1"))
 
     def test_lists_are_one_summary(self):
         lists = [listing(i) for i in range(24)] + [listing(90, "Wait", "Waiting"), listing(91, "Ready", "Submitted")]
@@ -188,7 +188,7 @@ class Queue(Base):
         self.run_on(DAY, fake, self.values([], lists))
         self.assertEqual(len(fake.cards), 1)
         self.assertIn("24 directories", fake.cards[0]["text"])
-        self.assertTrue(fake.cards[0]["link"].endswith("?view=lists"))
+        self.assertTrue(fake.cards[0]["link"].endswith("/edit"))
 
     def test_once_per_kst_day(self):
         fake = Fake()
