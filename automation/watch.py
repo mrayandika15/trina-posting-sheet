@@ -602,6 +602,10 @@ class Watch:
             if not chosen:
                 self.report["triggered"].append(f"{engine}: every question already checked this week")
                 continue
+            if len(chosen) < CFG["ai_batch_size"]:  # the API takes batches of at least 4: top up with the stalest others
+                ids = {p["id"] for p in chosen}
+                chosen += [p for p in self.stalest(state, engine, len(self.prompts))
+                           if p["id"] not in ids][:CFG["ai_batch_size"] - len(chosen)]
             ids = [p["id"] for p in chosen]
             if self.dry:
                 self.report["triggered"].append(f"{engine}: would trigger {', '.join(ids)} (dry run)")

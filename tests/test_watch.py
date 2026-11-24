@@ -202,7 +202,7 @@ class WeeklyCheck(Base):
             self.look(at(23, 9 + i))
         triggers = [c for c in self.remote.calls if c[0] == "POST" and "/trigger" in c[1]]
         asked = [len(c[2]["input"]) for c in triggers if "chatgpt" in c[1]]
-        self.assertEqual(sum(asked), len(PROMPTS))  # 4 then 2, then no more this week
+        self.assertEqual(asked, [4, 4])  # 4 new, then the last 2 topped up to 4 (the API needs 4), then none
         self.look(at(24, 12))
         self.assertEqual(len([c for c in self.remote.calls if c[0] == "POST" and "/trigger" in c[1]]), len(triggers))
         self.assertIn("already checked this week", self.last_output)
