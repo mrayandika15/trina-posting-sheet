@@ -345,8 +345,10 @@ class Source(Base):
     def test_ai_mentions_unchanged_with_file(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "app"))
         import ai_mentions  # noqa: PLC0415
-        self.assertEqual(json.loads((Path(ai_mentions.ROOT) / "config" / "watch.json").read_text())["questions_source"], "file")
-        self.assertEqual(ai_mentions.load_prompts(), OLD)
+        file_cfg = self.dir / "watch-file.json"
+        file_cfg.write_text(json.dumps({"questions_source": "file"}))
+        with unittest.mock.patch.object(ai_mentions, "WATCH_CONFIG", file_cfg):
+            self.assertEqual(ai_mentions.load_prompts(), OLD)
         cfg = self.dir / "watch.json"
         cfg.write_text(json.dumps({"questions_source": "sheet"}))
         with unittest.mock.patch.object(ai_mentions, "WATCH_CONFIG", cfg), \

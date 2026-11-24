@@ -146,6 +146,10 @@ class Base(unittest.TestCase):
         self.mentions.mkdir()
         self.clock = [at(24, 10)]
         self.remote, self.sheet, self.send, self.claude = Remote(), Sheet(), Send(), judge_all()
+        # most tests check the per-look behaviour; WeeklyCheck below turns the weekly check on
+        cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": False, "google_searches_per_look": 2})
+        cfg.start()
+        self.addCleanup(cfg.stop)
 
     def watcher(self, **kw):
         w = watch.Watch(remote=kw.get("remote", self.remote), gws=kw.get("gws", self.sheet), send=kw.get("send", self.send),
@@ -164,6 +168,69 @@ class Base(unittest.TestCase):
 
     def state(self):
         return json.loads((self.dir / "watch" / "state.json").read_text())
+
+
+class WeeklyCheck(Base):
+    def setUp(self):
+        super().setUp()
+        cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": True, "check_weekday": 0, "check_start_hour_kst": 9,
+                                                   "check_gap_minutes": 30, "google_searches_per_look": 2})
+        cfg.start()
+        self.addCleanup(cfg.stop)
+
+    def test_week_starts_monday_0900_kst(self):
+        w = self.watcher()
+        self.assertEqual(w.week_start(at(24, 15)), at(23, 9))       # Tuesday -> this Monday
+        self.assertEqual(w.week_start(at(23, 9)), at(23, 9))
+        self.assertEqual(w.week_start(at(23, 8, 59)), at(16, 9))    # Monday before 09:00 -> last week
+        self.assertEqual(w.week_start(at(29, 20)), at(23, 9))       # Sunday
+
+    def test_each_question_once_a_week_then_quiet(self):
+        searches = lambda: len(self.remote.searches())  # noqa: E731
+        for i in range(3):  # 6 questions, 2 a look
+            self.look(at(23, 9 + i))
+        self.assertEqual(searches(), 6)
+        self.assertEqual(sorted(c[1] for c in self.remote.searches()), sorted(p["prompt"] for p in PROMPTS))
+        self.look(at(24, 10))
+        self.look(at(26, 10))
+        self.assertEqual(searches(), 6)   # nothing left this week
+        self.look(at(30, 9, 15))          # next Monday
+        self.assertEqual(searches(), 8)
+
+    def test_ai_batches_stop_when_all_checked(self):
+        for i in range(4):
+            self.look(at(23, 9 + i))
+        triggers = [c for c in self.remote.calls if c[0] == "POST" and "/trigger" in c[1]]
+        asked = [len(c[2]["input"]) for c in triggers if "chatgpt" in c[1]]
+        self.assertEqual(sum(asked), len(PROMPTS))  # 4 then 2, then no more this week
+        self.look(at(24, 12))
+        self.assertEqual(len([c for c in self.remote.calls if c[0] == "POST" and "/trigger" in c[1]]), len(triggers))
+        self.assertIn("already checked this week", self.last_output)
+
+    def test_looks_every_30_minutes_while_checks_are_left(self):
+        w = self.watcher()
+        w.rng = type("R", (), {"random": lambda self: 0.99})()  # the random chance would say no
+        state = watch.load_state(self.dir / "watch" / "state.json")
+        self.assertTrue(w.should_look(state, at(23, 9))[0])
+        state["last_look"] = watch.iso(at(23, 9))
+        self.assertFalse(w.should_look(state, at(23, 9, 29))[0])
+        self.assertTrue(w.should_look(state, at(23, 9, 30))[0])
+        self.assertFalse(w.should_look(state, at(23, 21))[0])   # still only 09:00-21:00 KST
+        for i in range(3):
+            self.look(at(23, 10 + i))
+        for i in range(2):
+            self.look(at(23, 13 + i))   # let the AI batches finish too
+        state = watch.load_state(self.dir / "watch" / "state.json")
+        self.assertFalse(w.checks_left(state, at(23, 16)))
+        self.assertFalse(w.should_look({**state, "last_look": watch.iso(at(23, 15))}, at(23, 17))[0])  # back to chance
+
+    def test_status_shows_this_week(self):
+        self.look(at(23, 9))
+        w = self.watcher()
+        self.clock[0] = at(23, 10)
+        w.status()
+        self.assertIn("this week", w.out.getvalue())
+        self.assertIn("Google 2/6", w.out.getvalue())
 
 
 class WhenToLook(Base):

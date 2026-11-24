@@ -12,7 +12,7 @@ Nothing here posts, comments, replies, votes or follows anywhere. People decide 
 
 | Job | Plist | When | What |
 |---|---|---|---|
-| AI watch | `deploy/com.potenlab.ai-watch.plist` | every 15 min; looks 4-6 times a day, 09:00-21:00 KST | `python3 -m automation.watch tick` |
+| AI watch | `deploy/com.potenlab.ai-watch.plist` | every 15 min; the weekly check starts Monday 09:00 KST, cards go out daily | `python3 -m automation.watch tick` |
 | Claude AI check | `deploy/com.potenlab.ai-mentions.plist` | Monday 07:00 WIB (09:00 KST) | `python3 app/ai_mentions.py run` |
 
 The Mac clock is WIB (UTC+7). The room webhook lives only in `~/.config/trina-launch/env` (`TRINA_ROOM_WEBHOOK_URL`), never in the repo. Google Sheets use `gws` with `GOOGLE_WORKSPACE_CLI_CONFIG_DIR=~/.config/gws-claude-dralaseo` and `GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file` (`automation/sheets.py`).
@@ -31,13 +31,16 @@ python3 -m automation.questions show
 `automation/watch.py` keeps an eye on Trina AX's AI visibility and community threads, the way a person would.
 It only recommends: it never posts, comments, votes or replies anywhere, and cards have no owner.
 
-- **When**: launchd runs `tick` every 15 minutes. It looks only 09:00-21:00 KST, at least 90 minutes after the last
-  look, by chance (about 5 looks on a weekday, 2 on a weekend).
-- **A look**: up to 2 Google searches for the stalest questions (Google Search API on main-server), collect finished
+- **When**: the AI visibility check is weekly. From Monday 09:00 KST each question is asked once per engine
+  (Google, ChatGPT, Gemini; Claude runs in its own Monday job). While questions are left, launchd's 15-minute `tick`
+  looks every 30 minutes (09:00-21:00 KST), so the check finishes on Monday. After that, looks are random again
+  (about 5 on a weekday, 2 on a weekend, 90+ minutes apart) and only send queued cards and reminders, at most 3 a day.
+  `weekly_check: false` in `config/watch.json` goes back to checking on every look.
+- **A look**: up to 3 Google searches for questions not yet checked this week (Google Search API on main-server), collect finished
   ChatGPT/Gemini snapshots and trigger one 4-prompt `mode=batch` job when none is pending (AI Visibility API; Gemini
   is paused after 2 all-failed batches and retried once a day), and read the newest Claude file in `app/data/ai-mentions/`.
   Keys stay on main-server: every call runs there over `ssh -o BatchMode=yes`.
-- **Recommendations** (logged in the sheet's **Actions** tab first, then a card in "AI Marketing"):
+- **Recommendations** (logged in the sheet's **Actions** tab first, then a card in "AX Marketing"):
   Reply in a thread (Reddit/HN/dev.to/GitHub Discussions in Google's top 10, under 180 days old, fit checked by one
   Claude call; the reply must start with "I work on Trina AX"), Get listed (a page cited by AI answers for 3+ prompts or in
   Google's top 3, without Trina AX), Write a page (every engine names competitors, Google's top 5 has no neutral page),
@@ -71,7 +74,7 @@ only; nothing reads them.
 - **People own the tab too**: edit Question, Status (Active/Proposed/Retired), Core and Notes. The agent only appends rows
   and sets Status=Retired on rows it retires, and only while that row is still Active. An edited Question is that ID's
   question from then on.
-- **The switch**: `"questions_source"` in `config/watch.json`. `"file"` (now) uses `config/prompts.json`; `"sheet"` makes
+- **The switch**: `"questions_source"` in `config/watch.json`. `"file"` uses `config/prompts.json`; `"sheet"` (now, since 2026-11-24) makes
   the watcher and `app/ai_mentions.py` use the Active rows of the Questions tab, falling back to the last good copy in
   `app/data/questions/active.json` if the tab can't be read (never an empty list).
 

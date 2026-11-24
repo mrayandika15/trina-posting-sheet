@@ -336,6 +336,10 @@ class Watch:
         if not self.in_hours(t):
             return False, "outside 09:00-21:00 KST"
         last = parse(state.get("last_look"))
+        if self.checks_left(state, t):  # the weekly check is running: look on every tick, check_gap_minutes apart
+            if last and t - last < dt.timedelta(minutes=CFG["check_gap_minutes"]):
+                return False, "weekly check running; too soon since the last look"
+            return True, "weekly check"
         if last and t - last < dt.timedelta(minutes=CFG["min_gap_minutes"]):
             return False, "too soon since the last look"
         chance = CFG["look_chance"]["weekend" if t.weekday() >= 5 else "weekday"]
@@ -347,7 +351,8 @@ class Watch:
         t = self.now()
         last = parse(state.get("last_look"))
         if last:
-            t = max(t, last + dt.timedelta(minutes=CFG["min_gap_minutes"]))
+            gap = CFG["check_gap_minutes"] if self.checks_left(state, t) else CFG["min_gap_minutes"]
+            t = max(t, last + dt.timedelta(minutes=gap))
         start, end = CFG["look_hours_kst"]
         if t.hour >= end:
             t = (t + dt.timedelta(days=1)).replace(hour=start, minute=0, second=0, microsecond=0)
@@ -427,6 +432,34 @@ class Watch:
                                  f"Last error: {_one_line(info.get('last_error'), 160)}",
                                  f"The watch keeps going without {ENGINE_NAME[engine]}. Check the AI Visibility API on main-server.")
 
+    def week_start(self, t: dt.datetime) -> dt.datetime:
+        """Start of this check week: the last check_weekday at check_start_hour_kst (Monday 09:00 KST)."""
+        d = t - dt.timedelta(days=(t.weekday() - CFG["check_weekday"]) % 7)
+        start = d.replace(hour=CFG["check_start_hour_kst"], minute=0, second=0, microsecond=0)
+        return start - dt.timedelta(days=7) if start > t else start
+
+    def unchecked(self, state: dict, engine: str, t: dt.datetime) -> list:
+        """Questions without a good answer from this engine since the week started. Without weekly_check: all of them."""
+        if not CFG.get("weekly_check"):
+            return list(self.prompts)
+        start = self.week_start(t)
+
+        def done(p):
+            ok = latest_ok(state["history"].get(f"{p['id']}|{engine}"))
+            return bool(ok and parse(ok["at"]) >= start)
+        return [p for p in self.prompts if not done(p)]
+
+    def to_check(self, state: dict, engine: str, t: dt.datetime, n: int) -> list:
+        left = {p["id"] for p in self.unchecked(state, engine, t)}
+        return [p for p in self.stalest(state, engine, len(self.prompts)) if p["id"] in left][:n]
+
+    def checks_left(self, state: dict, t: dt.datetime) -> bool:
+        """True while the weekly check still has Google or AI questions to ask (a paused Gemini doesn't count)."""
+        if not CFG.get("weekly_check") or t < self.week_start(t) or "history" not in state:
+            return False
+        engines = ["google"] + [e for e in CFG["ai_engines"] if not (e == "gemini" and self.gemini_paused(state, t))]
+        return any(self.unchecked(state, e, t) for e in engines)
+
     def stalest(self, state: dict, engine: str, n: int) -> list:
         def last(p):
             hist = state["history"].get(f"{p['id']}|{engine}") or []
@@ -457,7 +490,7 @@ class Watch:
             self.events.append(("lost", pid, engine, f"{name} no longer mentions Trina AX"))
 
     def search_google(self, state: dict, t: dt.datetime) -> None:
-        for p in self.stalest(state, "google", CFG["google_searches_per_look"]):
+        for p in self.to_check(state, "google", t, CFG["google_searches_per_look"]):
             try:
                 code, body = self.remote(GOOGLE_SH, json.dumps({"query": p["prompt"], "hl": "en", "gl": "us"}))
             except RemoteError as e:
@@ -565,7 +598,10 @@ class Watch:
                 self.report["triggered"].append("gemini: paused (failed every answer in the last 2 batches; retries once a day)")
                 continue
             dataset, url = DATASETS[engine]
-            chosen = self.stalest(state, engine, CFG["ai_batch_size"])
+            chosen = self.to_check(state, engine, t, CFG["ai_batch_size"])
+            if not chosen:
+                self.report["triggered"].append(f"{engine}: every question already checked this week")
+                continue
             ids = [p["id"] for p in chosen]
             if self.dry:
                 self.report["triggered"].append(f"{engine}: would trigger {', '.join(ids)} (dry run)")
@@ -1051,7 +1087,10 @@ class Watch:
         self.say(f"last look    {state.get('last_look') or 'never'} ({len(looks)} today)")
         nxt = self.next_eligible(state)
         chance = CFG["look_chance"]["weekend" if nxt.weekday() >= 5 else "weekday"]
-        self.say(f"next look    eligible from {nxt.strftime('%Y-%m-%d %H:%M')} KST, then a {chance:.0%} chance per 15-minute tick")
+        if self.checks_left(state, t):
+            self.say(f"next look    {nxt.strftime('%Y-%m-%d %H:%M')} KST (weekly check running: every {CFG['check_gap_minutes']} minutes)")
+        else:
+            self.say(f"next look    eligible from {nxt.strftime('%Y-%m-%d %H:%M')} KST, then a {chance:.0%} chance per 15-minute tick")
         self.say(f"cards today  {sum(s['kind'] == 'rec' for s in today)}/{CFG['rec_cards_per_day']} recommendations, "
                  f"{sum(s['kind'] == 'update' for s in today)}/{CFG['update_cards_per_day']} updates")
         for p in state["pending"]:
@@ -1068,6 +1107,12 @@ class Watch:
             self.say("queued       nothing")
         covered = {e: sum(1 for p in self.prompts if latest_ok(state["history"].get(f"{p['id']}|{e}"))) for e in ENGINES}
         self.say("coverage     " + ", ".join(f"{ENGINE_NAME[e]} {n}/{len(self.prompts)}" for e, n in covered.items()))
+        if CFG.get("weekly_check"):
+            n = len(self.prompts)
+            week = {e: n - len(self.unchecked(state, e, t)) for e in ENGINES}
+            self.say(f"this week    since {self.week_start(t).strftime('%a %Y-%m-%d %H:%M')} KST: "
+                     + ", ".join(f"{ENGINE_NAME[e]} {k}/{n}" for e, k in week.items())
+                     + (" (weekly check running)" if self.checks_left(state, t) else " (done; next check next week)"))
         self.say(f"actions      {len(state['actions'])} logged, next id A-{state['next_id']:03d}")
         self.say(f"signals      {sum(1 for s in state['signals'] if not s.get('used'))} new unused of {len(state['signals'])} kept")
         return 0
