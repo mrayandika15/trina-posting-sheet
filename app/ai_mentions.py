@@ -1,6 +1,7 @@
 """Weekly AI mention tracking for Trina AX.
 
-Asks AI assistants the tracked buyer questions in config/prompts.json and records,
+Asks AI assistants the tracked buyer questions (config/prompts.json, or the Questions tab when
+config/watch.json says "questions_source": "sheet") and records,
 per answer, whether Trina AX is mentioned or cited and which competitors appear.
 
     python3 app/ai_mentions.py run [--limit N] [--engines claude,chatgpt]
@@ -304,8 +305,22 @@ def available(engines=None) -> tuple:
 
 # ---------------------------------------------------------------- run / read
 
+WATCH_CONFIG = ROOT / "config" / "watch.json"
+
+
 def load_prompts() -> list:
-    return json.loads(PROMPTS_FILE.read_text())
+    """config/prompts.json, or with "questions_source": "sheet" in config/watch.json the Active rows of the
+    Questions tab (falling back to the last good cached copy, never an empty list)."""
+    try:
+        source = json.loads(WATCH_CONFIG.read_text()).get("questions_source", "file")
+    except (OSError, ValueError):
+        source = "file"
+    if source != "sheet":
+        return json.loads(PROMPTS_FILE.read_text())
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from automation.questions import active_prompts  # noqa: PLC0415
+    return active_prompts(source="sheet")
 
 
 def today_kst() -> str:

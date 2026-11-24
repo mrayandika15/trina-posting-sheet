@@ -4,6 +4,8 @@
 <dict>
 	<key>EnvironmentVariables</key>
 	<dict>
+		<key>CLAUDE_CMD</key>
+		<string>cswap run --auto --or-default --</string>
 		<key>GOOGLE_WORKSPACE_CLI_CONFIG_DIR</key>
 		<string>/Users/potenlab/.config/gws-claude-dralaseo</string>
 		<key>GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND</key>
@@ -12,28 +14,23 @@
 		<string>/Users/potenlab/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
 	</dict>
 	<key>Label</key>
-	<string>com.potenlab.human-queue</string>
+	<string>com.potenlab.ai-watch</string>
 	<key>ProgramArguments</key>
 	<array>
 		<string>/usr/bin/python3</string>
 		<string>-m</string>
-		<string>automation.notify</string>
-		<string>queue</string>
+		<string>automation.watch</string>
+		<string>tick</string>
 	</array>
 	<key>RunAtLoad</key>
 	<false/>
 	<key>StandardErrorPath</key>
-	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/human-queue.log</string>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/ai-watch.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/human-queue.log</string>
-	<!-- launchd uses this Mac's clock, which is WIB (UTC+7): 07:00 WIB = 09:00 KST. Change Hour if the Mac's time zone changes. -->
-	<key>StartCalendarInterval</key>
-	<dict>
-		<key>Hour</key>
-		<integer>7</integer>
-		<key>Minute</key>
-		<integer>0</integer>
-	</dict>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/ai-watch.log</string>
+	<!-- Every 15 minutes. The tick itself decides whether to look: 09:00-21:00 KST only (worked out in KST, not this Mac's WIB clock), 90+ minutes apart, at random. -->
+	<key>StartInterval</key>
+	<integer>900</integer>
 	<key>WorkingDirectory</key>
 	<string>/Users/potenlab/potenlab/trina-posting-sheet</string>
 </dict>

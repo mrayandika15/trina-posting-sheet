@@ -1,95 +1,90 @@
 # trina-posting-sheet
 
-An agent researches each channel's current rules, drafts the launch posts, and lays everything
-out in a Google Sheet in the same format Infrasity uses (Plan · Posts · Sources · How to post).
-Human channels (Hacker News, Reddit, GeekNews, lists, issues) stay copy-and-paste. Weekly posts on the brand
-accounts publish automatically; see "Automatic publishing" below.
+Watches how Trina AX shows up in AI answers and search, and recommends what to do next. It does three things:
 
-```
-channels.json ─> 1. research (WebFetch/WebSearch: live rules) ─> post / adapt / skip
-                                                          │
-brief.md + trina-ax README ─> 2. draft (follows the rules) ─> 3. lint (retry once)
-                                                          │
-                                   4. Google Sheet: Plan · Posts · Sources · How to post
-```
+1. **Checks AI answers.** Claude (Monday job on this Mac), ChatGPT and Gemini (AI visibility API on main-server), and Google Search with its AI Overview (search API on main-server), for our own list of buyer questions.
+2. **Finds the communities and pages that matter.** Reddit, HN, dev.to and GitHub threads that rank for those questions, and the pages AI keeps citing.
+3. **Suggests detailed actions.** Recommendation cards in the Trina AX room "AX Marketing", each logged in the Actions tab of the content sheet.
 
-## Use
+Nothing here posts, comments, replies, votes or follows anywhere. People decide and act.
 
-```bash
-python3 postsheet.py run --launch 2026-11-22           # research + draft + new sheet (T0 = launch day)
-python3 postsheet.py generate --launch 2026-11-22 --only x-thread,threads
-python3 postsheet.py check                             # re-run the checks on out/posts.json
-python3 postsheet.py push --sheet-id <id>              # append rows/sources not in the sheet yet
-```
+## Scheduled jobs (this Mac)
 
-Needs `claude` (logged in) and `gws` on PATH. `gws` uses `GOOGLE_WORKSPACE_CLI_CONFIG_DIR`
-(default `~/.config/gws-claude-dralaseo`) with the file keyring.
+| Job | Plist | When | What |
+|---|---|---|---|
+| AI watch | `deploy/com.potenlab.ai-watch.plist` | every 15 min; looks 4-6 times a day, 09:00-21:00 KST | `python3 -m automation.watch tick` |
+| Claude AI check | `deploy/com.potenlab.ai-mentions.plist` | Monday 07:00 WIB (09:00 KST) | `python3 app/ai_mentions.py run` |
 
-## The sheet
-
-| Tab | Columns | Like Infrasity's |
-|---|---|---|
-| **Plan** | Date · Day · Phase (T-1, T0, T+1…) · Workstream · Task · Owner · Why · Source · Done when · Status | "10-day plan" |
-| **Posts** | ID · Date · Time · Channel · Where · Format · Who posts · Title (paste) · Body (paste) · Comment under the post (paste) · Rule check before posting · Source · Status · Published link · Published date · Notes | "OPs" + "Reddit" |
-| **Sources** | Ref · Source · What it supports · Strength and caveats | "Sources" |
-| **How to post** | Steps and rules for the person posting | — |
-
-Status: To review → Approved → Posted (row turns green) or Skipped (greyed). A red rule check
-means `FIX FIRST` (an automatic check failed), `NOT VERIFIED` (the agent couldn't read the rules
-page, check by hand) or `SKIP` (the channel's rules don't allow this project).
-
-## What the research step decides
-
-- **post**: a normal post is allowed.
-- **adapt**: allowed only in another form, e.g. r/selfhosted's New Project Megathread for projects
-  under 3 months old, or HN, where the guidelines say "Please don't put generated text in HN
-  posts", so the HN rows are fact bullets to answer from, not text to paste.
-- **skip**: the rules exclude us, e.g. r/opensource bans AI-made projects since Oct 2026.
-
-## Change what it writes
-
-- Facts and rules: `config/brief.md` (the agent may only use facts from here and the README).
-- Channels: `config/channels.json` — platform, workstream, where, who, day, time, format
-  (`post`, `thread`, `replies`), limits, `research` (URLs + search query), and a brief.
-- Voice: `agent/system.md`. Research behaviour: `agent/research.md`.
+The Mac clock is WIB (UTC+7). The room webhook lives only in `~/.config/trina-launch/env` (`TRINA_ROOM_WEBHOOK_URL`), never in the repo. Google Sheets use `gws` with `GOOGLE_WORKSPACE_CLI_CONFIG_DIR=~/.config/gws-claude-dralaseo` and `GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file` (`automation/sheets.py`).
 
 ## Checks
 
-Length limits per channel (X counts a URL as 23), number of parts, banned phrases (upvote
-requests, hype words, "share one subscription" framing, also in the first comment), and Reddit
-posts must say we built it.
-
-```bash
+```
 python3 -m unittest discover -s tests
+python3 -m automation.watch status
+python3 -m automation.watch look --dry-run --force
+python3 -m automation.questions show
 ```
 
+## AI watch
 
-## Scheduled jobs and logins (this Mac)
+`automation/watch.py` keeps an eye on Trina AX's AI visibility and community threads, the way a person would.
+It only recommends: it never posts, comments, votes or replies anywhere, and cards have no owner.
 
-| Job | When | Plist |
-|---|---|---|
-| Trina AX card for human work | daily 09:00 KST | `deploy/com.potenlab.human-queue.plist` |
-| Auto publish | Monday 10:00 KST (not loaded until rehearsed) | `deploy/com.potenlab.auto-publish.plist` |
-| AI mention check | Monday 09:00 | `deploy/com.potenlab.ai-mentions.plist` |
-| Weekly "what shipped" posts | Monday 09:30 | `deploy/com.potenlab.weekly-posts.plist` |
+- **When**: launchd runs `tick` every 15 minutes. It looks only 09:00-21:00 KST, at least 90 minutes after the last
+  look, by chance (about 5 looks on a weekday, 2 on a weekend).
+- **A look**: up to 2 Google searches for the stalest questions (Google Search API on main-server), collect finished
+  ChatGPT/Gemini snapshots and trigger one 4-prompt `mode=batch` job when none is pending (AI Visibility API; Gemini
+  is paused after 2 all-failed batches and retried once a day), and read the newest Claude file in `app/data/ai-mentions/`.
+  Keys stay on main-server: every call runs there over `ssh -o BatchMode=yes`.
+- **Recommendations** (logged in the sheet's **Actions** tab first, then a card in "AI Marketing"):
+  Reply in a thread (Reddit/HN/dev.to/GitHub Discussions in Google's top 10, under 180 days old, fit checked by one
+  Claude call; the reply must start with "I work on Trina AX"), Get listed (a page cited by AI answers for 3+ prompts or in
+  Google's top 3, without Trina AX), Write a page (every engine names competitors, Google's top 5 has no neutral page),
+  Reminder (still `New` after 2 days and still relevant, once).
+- **Updates**: Win, Lost, Watch (a competitor in 5+ more prompts than a week ago), AI visibility (the score moved),
+  Bot problem (Google API in cooldown or blocked, an engine failing over 24 h, a crashed look; once a day each).
+- **Caps**: 3 recommendations a day, 2 h apart (a thread from the last day may skip the gap, not the cap); 2 updates a day;
+  nothing at night. What can't go out waits in a queue and is dropped after 3 days. Each card has a stable idempotency key.
+- **Actions tab**: `ID | Found | Type | Recommendation | Why | Link | Status | Done link | Notes`. The bot appends rows and
+  never edits Status, Done link or Notes. Set Status to Doing, Done or Skipped; Done and Skipped stop reminders and repeats.
 
-Install: `cp deploy/*.plist ~/Library/LaunchAgents/` then `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<file>`.
+### Where the questions come from
 
-- **Claude**: scheduled jobs use `CLAUDE_CMD="cswap run --auto --or-default --"`, because the plain `claude` login can expire.
-- **Google Sheets**: gws in `~/.config/gws-claude-dralaseo` (file keyring).
-- **GitHub**: `gh` (stars, traffic, releases). Hacker News: public API, no login.
+The questions the watcher and the Monday Claude check ask are written and kept up to date by an agent
+(`automation/questions.py`) and live in the sheet's **Questions** tab:
+`ID | Question | Group | Core | Why | Source | Added | Status | Notes`. Sources are ours only: `config/brief.md`, the
+trina-ax README (cached in `app/data/questions/`) and the phrasing the watcher sees. The agency's sheets are reference
+only; nothing reads them.
 
-## Automatic publishing
+- **build** (once): one Claude call writes 25 questions in buyer language, 15 of them core, across Looking for a tool,
+  Comparing alternatives, Use case and Problem. The code checks count, core count, lengths, English, no Trina AX in a
+  question and no (near-)duplicates, and writes nothing if any check fails. A question identical to an old
+  `config/prompts.json` prompt keeps its old id (e.g. `p7`) so its history continues; new ones get `q01`, `q02`…, never reused.
+- **Signals**: each look keeps new phrasing in `app/data/watch/state.json`: Google related searches, ChatGPT's own
+  search queries, and titles of community threads judged to fit (deduped, newest 200).
+- **refresh** (not on a schedule): at the end of a look, only when there are at least 8 new unused signals and at least
+  7 days since the last change (`questions_refresh_min_signals`, `questions_refresh_min_days`). One Claude call proposes at
+  most 3 swaps: add a question people really ask, retire a non-core question that keeps producing nothing new. Core
+  questions are never retired automatically; at most 3 changes per 7 days. It queues one update card, `Questions updated: +N −M`,
+  through the normal update queue and caps. A failed refresh is skipped quietly; it never breaks a look.
+- **People own the tab too**: edit Question, Status (Active/Proposed/Retired), Core and Notes. The agent only appends rows
+  and sets Status=Retired on rows it retires, and only while that row is still Active. An edited Question is that ID's
+  question from then on.
+- **The switch**: `"questions_source"` in `config/watch.json`. `"file"` (now) uses `config/prompts.json`; `"sheet"` makes
+  the watcher and `app/ai_mentions.py` use the Active rows of the Questions tab, falling back to the last good copy in
+  `app/data/questions/active.json` if the tab can't be read (never an empty list).
 
-`automation/` publishes only rows where `automation.policy.route()` returns `auto`: weekly posts on X (@trina_ax),
-and Threads (trina.team.ax). LinkedIn stays a human item until it is added to `enabled_channels`.
+```bash
+python3 -m automation.questions build [--dry-run]      # once: write the 25 questions into a new Questions tab
+python3 -m automation.questions refresh [--dry-run]    # swap up to 3 when due (the watcher also calls this)
+python3 -m automation.questions show                   # the list, signals, and whether a refresh is due
+```
 
-- Run: `python3 -m automation.publisher run` rehearses (fills the composer, never presses Post). `--live` publishes, and only from `first_live_date` in `config/automation.json`.
-- Each post gets one attempt. Failed, unknown or missed posts go to a person through a Trina AX card, with the text in the sheet.
-- Daily card for human work: `python3 -m automation.notify queue [--dry-run]`.
-- Secrets live in `~/.config/trina-launch/env`, never in this repo.
-- launchd uses this Mac's clock (WIB): 07:00 AI check, 07:30 weekly drafts, 08:00 publish on Mondays = 09:00, 09:30, 10:00 KST.
+```bash
+python3 -m automation.watch look --dry-run [--force]   # look now, print the cards, send/append/save nothing
+python3 -m automation.watch status                     # last look, next eligible time, cards today, pending, queue
+python3 -m automation.watch tick                       # what launchd runs
+```
 
-## Content plan
-
-The working sheet is **Trina AX Content Plan** (`sheet_id` in `config/automation.json`): This Week, Content Plan, Calendar, Pillars and Lists. Weekly posts append to Content Plan. `Draft` rows are not sent to people until set to `To review`.
+Tunables: `config/watch.json`. State: `app/data/watch/state.json`. Log: `app/data/ai-watch.log`.

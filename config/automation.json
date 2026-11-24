@@ -1,39 +1,3 @@
 {
-  "publish_time_kst": "10:00",
-  "auto_channels": [
-    "X",
-    "Threads",
-    "LinkedIn"
-  ],
-  "enabled_channels": [
-    "X",
-    "Threads"
-  ],
-  "human_channels": [
-    "Hacker News",
-    "Reddit",
-    "GeekNews"
-  ],
-  "retired_post_ids": [
-    "x-thread",
-    "linkedin",
-    "threads"
-  ],
-  "first_live_date": "2026-11-30",
-  "accounts": {
-    "X": "trina_ax",
-    "Threads": "trina.team.ax"
-  },
-  "owners": {
-    "X": "Dion",
-    "LinkedIn": "Dion",
-    "Threads": "Raka",
-    "Hacker News": "Dion",
-    "Reddit": "Raka",
-    "GeekNews": "Dion"
-  },
-  "dropped_channels": [
-    "Discord"
-  ],
   "sheet_id": "1gFPTOrIMSfRPcATIjeb4PFhzOA8bzTxRnCPIbO1pAQ4"
 }
