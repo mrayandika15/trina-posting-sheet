@@ -105,13 +105,13 @@ ZIMA_PAGE = {"https://shop.zimaspace.com/blogs/top-10": "<p>Top 10 open-source A
 
 
 class Cfg(unittest.TestCase):
-    def setUp(self):
-        p = mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": True, "send": False}})
+    def setUp(self, **extra):
+        p = mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": True, "send": False, **extra}})
         p.start()
         self.addCleanup(p.stop)
 
-    def live(self):
-        p = mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": True, "send": True}})
+    def live(self, **extra):
+        p = mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": True, "send": True, **extra}})
         p.start()
         self.addCleanup(p.stop)
 
@@ -198,7 +198,7 @@ class Writing(unittest.TestCase):
         self.assertEqual(len(calls), 3)
         self.assertEqual(mail["tells"], [])
         self.assertTrue(mail["body"].startswith("Please add us to your list."))
-        self.assertIn("just reply \"no\"", mail["body"])
+        self.assertIn("I won't email again", mail["body"])
         self.assertTrue(mail["body"].endswith(cfg["signature"]))
 
     def test_korean_humanize_uses_the_korean_humanizer_skill(self):
@@ -236,9 +236,25 @@ class Writing(unittest.TestCase):
         with mock.patch.object(outreach, "KO_SKILL_DIRS", [Path("/nonexistent")]):
             self.assertIn("korean-humanizer checker not available", outreach.tells("제목", "본문", "ko"))
 
+    def test_no_pdf_unless_switched_on(self):
+        # a PDF from a stranger reads like marketing; it goes only when attach is true
+        self.assertNotIn("PDF", outreach.footer(watch.CFG["outreach"], "en"))
+        self.assertNotIn("PDF", outreach.footer(watch.CFG["outreach"], "ko"))
+
+    def test_signed_by_a_person(self):
+        cfg = {**watch.CFG["outreach"], "sender_name": "Raka"}
+        self.assertTrue(outreach.footer(cfg, "en").split("\n\n")[-1].startswith("Raka\n"))
+        self.assertIn("from Raka at Treesoop", outreach.draft_system(cfg))
+
+    def test_draft_prompt_asks_for_a_personal_email(self):
+        s = outreach.draft_system(watch.CFG["outreach"])
+        for want in ("detail", "blurb", "post_idea", "first\nperson singular", "16.5K clicks"):
+            self.assertIn(want, s)
+
     def test_korean_email_gets_the_korean_pdf(self):
-        self.assertEqual(outreach.attachment(watch.CFG["outreach"], "ko").name, "trina-ax-onepager-ko.pdf")
-        self.assertIn("PDF로 첨부했습니다", outreach.footer(watch.CFG["outreach"], "ko"))
+        cfg = {**watch.CFG["outreach"], "attach": True}
+        self.assertEqual(outreach.attachment(cfg, "ko").name, "trina-ax-onepager-ko.pdf")
+        self.assertIn("PDF로 첨부했습니다", outreach.footer(cfg, "ko"))
         self.assertIsNone(outreach.attachment({**watch.CFG["outreach"], "attachments": {}}, "en"))
         self.assertNotIn("attached", outreach.footer({**watch.CFG["outreach"], "attachments": {}}, "en"))
 
@@ -249,7 +265,7 @@ class Writing(unittest.TestCase):
     def test_draft_prompt_carries_the_brief_and_both_offers(self):
         s = outreach.draft_system(watch.CFG["outreach"])
         self.assertIn("Gemini recommends Treesoop", s)
-        self.assertIn("introduce their product", s)
+        self.assertIn("introduction to Treesoop's clients", s)
         self.assertIn("https://ax.trina.app/blog", s)
         self.assertIn("Never claim Trina AX is widely cited", s)
 
@@ -275,11 +291,21 @@ class Run(Cfg):
         outreach.run(w, state, at(1, 17), sheet)
         self.assertEqual((w.drafts, len(w.cards)), (1, 1))
 
+    def test_pdf_goes_only_with_a_draft_that_says_so(self):
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE)
+        outreach.run(w, state, at(1, 14), sheet)  # drafted with attach off
+        self.live(attach=True)
+        outreach.run(w, state, at(2, 10), sheet)
+        self.assertNotIn("attachments", w.mails[0][0])
+        self.assertNotIn("Attachment:", w.cards[-1]["text"])
+
     def test_live_sends_once_from_contact_and_reuses_the_draft(self):
+        Cfg.setUp(self, attach=True)
         state, sheet = setup(ZIMA)
         w = W(pages=ZIMA_PAGE)
         outreach.run(w, state, at(1, 14), sheet)  # dry run first
-        self.live()
+        self.live(attach=True)
         outreach.run(w, state, at(2, 10), sheet)
         self.assertEqual(w.drafts, 1)  # the draft people saw is the one sent
         payload, key = w.mails[0]

@@ -57,6 +57,10 @@ permission checks, runs Claude Code / Codex) and say plainly what they do well.
   studios and cited Treesoop as a source. Screenshot: docs/evidence/gemini-treesoop-2026-12-01.png.
   Say exactly this much; never say "top", "leading" or "#1", and never give numbers we don't have.
 - Blogs: https://treesoop.com/blog and https://ax.trina.app/blog
+- Treesoop's Google Search traffic (Search Console for treesoop.com, last 6 months, shared by Dion on
+  2026-12-01): 16.5K clicks from 572K impressions, average position 5.1. Screenshot:
+  docs/evidence/dion-slack-gsc-treesoop-2026-12-01.png. Use these numbers as they are ("16.5K clicks
+  from Google in the last six months"); don't round them up or turn them into readers or visitors.
 - Offers approved by the team (2026-12-01), in return for adding Trina AX to a page:
   - any site: a post about them or their product on the Treesoop blog, or an introduction to
     Treesoop's clients where their product fits;
