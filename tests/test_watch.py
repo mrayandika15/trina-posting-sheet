@@ -808,7 +808,7 @@ class OtherCards(Base):
 
         def claude(system, prompt, schema):
             if "ai_company" in schema["properties"]:
-                return {"language": "en", "ai_company": False, "offer": "post on the Treesoop blog",
+                return {"language": "en", "ai_company": False, "offer": "post on the Trina AX blog",
                         "subject": "Trina AX for your list", "body": "Hi Reviews team,\nCould you add Trina AX?"}
             if set(schema["properties"]) == {"subject", "body"}:
                 return {"subject": "Trina AX for your list", "body": prompt.split("\n\n", 1)[1]}

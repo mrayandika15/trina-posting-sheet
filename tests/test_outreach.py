@@ -67,7 +67,7 @@ class W:
         if "ai_company" in schema["properties"]:
             self.drafts += 1
             ai = "workspace" in prompt.lower()
-            return {"language": "en", "ai_company": ai, "offer": "feature on our blog" if ai else "post on Treesoop blog",
+            return {"language": "en", "ai_company": ai, "offer": "feature on our blog" if ai else "post on the Trina AX blog",
                     "subject": "Adding Trina AX to your list",
                     "body": "Hi team,\nYour list of self-hosted assistants is useful. Could you add Trina AX?"}
         return {"subject": prompt.split("\n", 1)[0].removeprefix("Subject: "), "body": prompt.split("\n\n", 1)[1]}
@@ -213,7 +213,7 @@ class Writing(unittest.TestCase):
     @unittest.skipUnless(outreach.ko_skill() and outreach.shutil.which("node"), "needs node and korean-humanizer")
     def test_korean_checker_catches_tells_and_dropped_numbers_then_a_second_pass_fixes_them(self):
         prompts = []
-        orig = "안녕하세요, 트리숲입니다.\n2026년 12월 1일 Gemini가 트리숲을 추천했습니다. 목록에 Trina AX를 넣어 주실 수 있을까요?"
+        orig = "안녕하세요, Trina AX 팀입니다.\n2026년 12월 1일에 글을 읽었습니다. 목록에 Trina AX를 넣어 주실 수 있을까요?"
 
         def claude(system, prompt, schema):
             prompts.append(prompt)
@@ -223,7 +223,7 @@ class Writing(unittest.TestCase):
             if "still finds" in prompt:
                 return {"subject": "Trina AX 소개 부탁드립니다", "body": orig}
             return {"subject": "Trina AX 소개 부탁드립니다",
-                    "body": "안녕하세요, 트리숲입니다.\nGemini가 트리숲을 추천했습니다 — 목록에 넣어 주실 수 있을까요?"}
+                    "body": "안녕하세요, Trina AX 팀입니다.\n글을 읽었습니다 — 목록에 넣어 주실 수 있을까요?"}
         mail = outreach.write_email(claude, watch.CFG["outreach"], {"title": "t", "domain": "d.kr", "page_url": "",
                                                                     "why": "", "line": "", "text": ""})
         self.assertEqual(len(prompts), 3)
@@ -246,6 +246,21 @@ class Writing(unittest.TestCase):
                                                                     "why": "", "line": "", "text": ""})
         self.assertTrue(mail["body"].startswith("Hi Jonas,\n\nYour matrix has"))
 
+    def test_naming_treesoop_is_flagged(self):
+        self.assertIn("names Treesoop (we write as the Trina AX team)", outreach.tells("hi", "I'm at Treesoop.", "en"))
+        self.assertIn("names Treesoop (we write as the Trina AX team)", outreach.tells("제목", "트리숲입니다.", "ko"))
+        self.assertEqual(outreach.tells("your list", "Hi Jonas, quick one.", "en"), [])
+
+    def test_an_email_without_any_greeting_gets_one(self):
+        def claude(system, prompt, schema):
+            if "language" in schema["properties"]:
+                return {"language": "en", "ai_company": False, "detail": "d", "fit": "f", "blurb": "b",
+                        "post_idea": "p", "offer": "post", "subject": "s", "body": "Your matrix."}
+            return {"subject": "s", "body": "Your matrix has a fit column."}
+        mail = outreach.write_email(claude, watch.CFG["outreach"], {"title": "t", "domain": "d.io", "page_url": "",
+                                                                    "why": "", "line": "", "text": ""})
+        self.assertTrue(mail["body"].startswith("Hi there,\n\nYour matrix"))
+
     def test_no_pdf_unless_switched_on(self):
         # a PDF from a stranger reads like marketing; it goes only when attach is true
         self.assertNotIn("PDF", outreach.footer(watch.CFG["outreach"], "en"))
@@ -258,7 +273,7 @@ class Writing(unittest.TestCase):
 
     def test_draft_prompt_asks_for_a_personal_email(self):
         s = outreach.draft_system(watch.CFG["outreach"])
-        for want in ("detail", "blurb", "post_idea", "first person singular", "16.5K clicks"):
+        for want in ("detail", "blurb", "post_idea", "first person singular", "Trina AX blog"):
             self.assertIn(want, s)
 
     def test_korean_email_gets_the_korean_pdf(self):
@@ -270,12 +285,12 @@ class Writing(unittest.TestCase):
 
     def test_korean_footer(self):
         self.assertIn("다시 연락드리지 않겠습니다", outreach.footer(watch.CFG["outreach"], "ko"))
-        self.assertIn("트리숲 Trina AX 팀", outreach.footer(watch.CFG["outreach"], "ko"))
+        self.assertIn("Trina AX 팀", outreach.footer(watch.CFG["outreach"], "ko"))
+        self.assertNotIn("트리숲", outreach.footer(watch.CFG["outreach"], "ko"))
 
     def test_draft_prompt_carries_the_brief_and_both_offers(self):
         s = outreach.draft_system(watch.CFG["outreach"])
-        self.assertIn("Gemini recommends Treesoop", s)
-        self.assertIn("introduction to Treesoop's clients", s)
+        self.assertIn("never mention Treesoop", s)
         self.assertIn("https://ax.trina.app/blog", s)
         self.assertIn("Never claim Trina AX is widely cited", s)
 

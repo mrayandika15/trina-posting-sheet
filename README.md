@@ -127,13 +127,11 @@ After a **Get listed** card goes out, the watcher emails that site and asks it t
    site's own domain wins; otherwise a company address from the site's home or contact pages (zimaspace.com lists
    icewhale.org). Never a free-mail address, a placeholder (`name@example.com`) or noreply/privacy/legal. No address:
    a "No email found" note goes to the room instead, with the contact page if there is one.
-2. **Email.** Claude writes it from `config/brief.md` (the Treesoop section holds the offers, the Gemini evidence and
-   Treesoop's Search Console numbers). It has to read as written to that one site, not as marketing: it opens with a
-   specific thing from their page, asks in one sentence, gives a ready-to-paste entry for Trina AX in the same shape
-   as their other entries (list item, table row), and offers one named post about them on the Treesoop blog (or the
-   Trina AX blog for AI workspace companies, or an introduction to Treesoop's clients). First person, signed by
-   `sender_name`. No PDF unless `attach` is true (a PDF from a stranger reads like an ad; the one-pagers in
-   `docs/outreach/` stay for replies). Korean pages get Korean. A second pass humanizes it. Korean emails use Potenlab's own **korean-humanizer** skill in full (its
+2. **Email.** Claude writes it from `config/brief.md` (the Outreach emails section holds the offer). We write as
+   the Trina AX team, signed by Dion; Treesoop is never named (the checker flags it). It has to read as written to
+   that one site: it opens with a specific thing from their page, asks in one sentence, gives one line for Trina AX
+   they can paste, and offers one named post about them on the Trina AX blog. Under 120 words, no blog numbers (we
+   have none). No PDF unless `attach` is true. Korean pages get Korean. A second pass humanizes it. Korean emails use Potenlab's own **korean-humanizer** skill in full (its
    rewrite rules, `ai-tells.md`, the official-writing guide, and `humanize_lint.mjs --compare`, which also catches a
    dropped number or date); it is read from the installed skill, so updates to it apply at once. English emails use
    the rules in the module (korean-humanizer is Korean-only). One more pass runs if the checker still finds tells. The opt-out line and

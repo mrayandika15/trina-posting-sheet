@@ -6,7 +6,7 @@
 Each look (automation.watch) runs this after the cards. For each Get listed action whose card went out and whose
 Actions row is still "New", it:
   1. finds an address on that site (the page, the home page, contact/about pages); only one on the site's own domain;
-  2. has Claude write a short email with the offer that fits (config/brief.md, Treesoop section), then a second pass
+  2. has Claude write a short email with the offer that fits (config/brief.md, Outreach emails section), then a second pass
      rewrites it to read like a person typed it, and a check catches the AI tells that are left;
   3. sends it from contact@trina.app through Resend (outreach.send true), or, as a dry run (send false), sends nothing;
   4. replies in the card's thread in the AX Marketing room with what was (or would be) sent, and appends a row to the
@@ -107,7 +107,7 @@ DRAFT_SCHEMA = {
         "detail": {"type": "string", "description": "the specific thing on their page the email opens with"},
         "fit": {"type": "string", "description": "where Trina AX fits on their page and why"},
         "blurb": {"type": "string", "description": "ready-to-paste entry for Trina AX in their page's format"},
-        "post_idea": {"type": "string", "description": "the specific post Treesoop offers to write"},
+        "post_idea": {"type": "string", "description": "the specific post we offer to write on the Trina AX blog"},
         "offer": {"type": "string", "description": "the offer used, in a few English words"},
         "subject": {"type": "string"},
         "body": {"type": "string", "description": "email body without greeting sign-off or signature"},
@@ -300,7 +300,7 @@ def brief() -> str:
 def draft_system(cfg: dict) -> str:
     who = cfg.get("sender_name") or "someone on the Trina AX team"
     limit = cfg.get("max_words", 120)
-    return f"""You write a short cold email from {who}, who works on Trina AX at Treesoop, to the person or team behind
+    return f"""You write a short cold email from {who} on the Trina AX team to the person or team behind
 one web page. The ask: add Trina AX to that page. In return, one real favour. It should read like a quick note one
 person typed to another after reading their page, not a pitch. If the same email could go to any other site, it's wrong.
 
@@ -312,10 +312,11 @@ First read their page and fill in the notes:
   rank). Specific, never "great article".
 - fit: where Trina AX would go on that page.
 - blurb: one line they could paste, in the same shape as their other entries, with the GitHub link. At most 30 words.
-- post_idea: one post Treesoop could write about them or their product (a plain title).
+- post_idea: one post we could write about them or their product on the Trina AX blog (a plain title).
 
-The offer: the post_idea on the Treesoop blog (for an AI workspace or AI assistant company, a feature of their product
-on the Treesoop or Trina AX blog). Only if a post makes no sense, an introduction to Treesoop's clients. One offer only.
+The offer: the post_idea on the Trina AX blog (https://ax.trina.app/blog); for an AI workspace or AI assistant company,
+a feature of their product there. One offer only. We are the Trina AX team: never mention Treesoop or any other
+company name for us.
 
 How it reads, in the page's language (Korean page: a short, polite Korean email in 합쇼체; otherwise English):
 - "Hi <first name>," if the page names its author, else "Hi <site> team," / "안녕하세요, <site> 팀".
@@ -324,8 +325,7 @@ How it reads, in the page's language (Korean page: a short, polite Korean email 
   Claude, Google rankings, our prompts or checks): that's our business, not theirs.
 - Then say who you are in half a sentence ("I work on Trina AX, an open-source ...") and ask plainly if they'd add it.
 - The blurb on its own line, introduced casually ("Here's a line if it helps:").
-- The favour in one or two sentences, with the post title and one number: Treesoop's 16.5K clicks from Google in the
-  last six months. Leave Gemini out.
+- The favour in one or two sentences, with the post title. No numbers about our blog; we have none.
 - End with a short, easy question ("Worth a shot?", "Would that work?").
 Write like people talk: short sentences, everyday words, contractions, first person singular. No jargon, no semicolons,
 no lists, no markdown. At most {limit} words including the blurb. Subject: 2 to 6 words, lowercase is fine, like a
@@ -343,11 +343,12 @@ def tells(subject: str, body: str, lang: str, original: str = "") -> list:
     """AI tells left in the email; [] when it reads clean. `original`: the draft before humanizing, so the Korean
     checker can confirm no number or date was dropped."""
     text = f"{subject}\n{body}"
+    us = ["names Treesoop (we write as the Trina AX team)"] if re.search(r"treesoop|트리숲", text, re.I) else []
     if lang.startswith("ko"):
         if not ko_skill() or not shutil.which("node"):
-            return ["korean-humanizer checker not available"] + (["em dash"] if "—" in text else [])
-        return ko_lint(text, original)
-    found = []
+            return us + ["korean-humanizer checker not available"] + (["em dash"] if "—" in text else [])
+        return us + ko_lint(text, original)
+    found = us
     for pattern, name in EN_TELLS:
         if re.search(pattern, text, re.I | re.M) and name not in found:
             found.append(name)
@@ -447,6 +448,8 @@ def write_email(claude: Callable, cfg: dict, ctx: dict) -> dict:
     first = d["body"].strip().splitlines()[0] if d["body"].strip() else ""
     if greet.match(first) and not greet.match(body):
         body = f"{first}\n\n{body}"  # the edit pass sometimes drops the greeting
+    elif not greet.match(body):
+        body = ("안녕하세요,\n\n" if lang.startswith("ko") else "Hi there,\n\n") + body  # never start cold
     return {"lang": lang, "ai_company": bool(d.get("ai_company")), "offer": _one_line(d.get("offer"), 80),
             "attached": bool(cfg.get("attach") and attachment(cfg, lang)),
             "detail": _one_line(d.get("detail"), 200), "post_idea": _one_line(d.get("post_idea"), 160),
