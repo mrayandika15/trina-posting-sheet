@@ -264,6 +264,20 @@ class Writing(unittest.TestCase):
                                                                     "why": "", "line": "", "text": ""})
         self.assertTrue(mail["body"].startswith("Hi Jonas,\n\nYour matrix has"))
 
+    def test_subject_reads_like_a_note_not_a_pitch(self):
+        ok = ["your open webui alternatives list", "question about your librechat comparison", "budgets page"]
+        for subject in ok:
+            self.assertEqual(outreach.tells(subject, "Hi Jonas, quick one.", "en"), [], subject)
+        bad = {"Trina AX for your ranking": "subject names Trina AX",
+               "Partnership opportunity": "subject reads like a pitch",
+               "Feature your product on our blog": "subject reads like a pitch",
+               "Quick question about your list": "subject reads like a pitch",
+               "Your list: one more tool?": "subject has a colon, ! or ?",
+               "a note about the comparison table you wrote last month on self hosting": "subject longer than 7 words"}
+        for subject, why in bad.items():
+            self.assertIn(why, outreach.tells(subject, "Hi Jonas, quick one.", "en"), subject)
+        self.assertIn("names Trina AX", " ".join(outreach.tells("Trina AX 소개", "본문", "ko")))
+
     def test_naming_treesoop_is_flagged(self):
         self.assertIn("names Treesoop (we write as the Trina AX team)", outreach.tells("hi", "I'm at Treesoop.", "en"))
         self.assertIn("names Treesoop (we write as the Trina AX team)", outreach.tells("제목", "트리숲입니다.", "ko"))

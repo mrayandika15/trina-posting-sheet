@@ -93,6 +93,17 @@ VOICE_KINDS = {
            "담백하고 직접적으로, 처음 연락하는 사람에게 쓰는 짧은 메일처럼",
            "그 페이지에 대한 짧은 생각이나 질문으로 시작해서 부탁으로"],
 }
+# A cold email's subject reads like a colleague's note about their page, never like a campaign or a pitch.
+SUBJECT_RULE = ("2 to 6 lowercase words about their page, the way a person would title a quick note to a stranger "
+                "(\"question about your open webui list\", \"your librechat comparison\", \"budgets page\"). Never our "
+                "product's name, never an offer, no colon, no question mark, no capitals except names, no \"partnership\", "
+                "\"opportunity\", \"feature\", \"free\", \"quick question\" or \"collab\".")
+SUBJECT_TELLS = [
+    (r"trina", "subject names Trina AX"),
+    (r"[:!?]", "subject has a colon, ! or ?"),
+    (r"\b(partner|partnership|opportunit|feature|free|collab|offer|exclusive|boost|grow|traffic|backlink|"
+     r"quick question|introduc)", "subject reads like a pitch"),
+]
 PICK_SCHEMA = {"type": "object", "properties": {"pick": {"type": "integer", "description": "the number, from 1"}},
                "required": ["pick"]}
 
@@ -326,8 +337,7 @@ How it reads, in the page's language (Korean page: a short, polite Korean email 
 - The favour in one or two sentences, with the post title. No numbers about our blog; we have none.
 - End with a short, easy question ("Worth a shot?", "Would that work?").
 Write like people talk: short sentences, everyday words, contractions, first person singular. No jargon, no semicolons,
-no lists, no markdown. At most {limit} words including the blurb. Subject: 2 to 6 words, lowercase is fine, like a
-person's subject line (their page or product in it), never a campaign line.
+no lists, no markdown. At most {limit} words including the blurb. Subject: {SUBJECT_RULE}
 No sign-off or signature (added after you). No hype words, no em dashes, no exclamation marks, no "I hope this finds
 you well", no "reach out", no "partnership", no "opportunity". Never promise them traffic, readers or results.
 Never claim Trina AX is widely cited or recommended by AI."""
@@ -342,6 +352,9 @@ def tells(subject: str, body: str, lang: str, original: str = "") -> list:
     checker can confirm no number or date was dropped."""
     text = f"{subject}\n{body}"
     us = ["names Treesoop (we write as the Trina AX team)"] if re.search(r"treesoop|트리숲", text, re.I) else []
+    us += [name for pattern, name in SUBJECT_TELLS if re.search(pattern, subject, re.I)]
+    if len(subject.split()) > 7:
+        us.append("subject longer than 7 words")
     if lang.startswith("ko"):
         if not ko_skill() or not shutil.which("node"):
             return us + ["korean-humanizer checker not available"] + (["em dash"] if "—" in text else [])
@@ -409,7 +422,8 @@ def voice_system(cfg: dict, lang: str) -> str:
                 "말고 그 페이지에 대해 먼저 떠오른 얘기부터 시작하고, 얘기마다 길이를 맞추지 마. 메모에 있는 것만 쓰고, 없는 "
                 "사실, 숫자, 사연은 절대 보태지 마. 처음 연락하는 메일이니 합쇼체로 공손하게 쓰되 딱딱한 공문처럼 쓰지 마. "
                 "인사, 부탁, 붙여 넣을 한 줄(글자 그대로, 따로 한 줄), 제안은 꼭 넣어. 맺음말, 서명은 쓰지 마(나중에 붙어). "
-                "줄표(—), 느낌표, 마크다운은 쓰지 마. Treesoop이나 트리숲은 절대 쓰지 마."
+                "줄표(—), 느낌표, 마크다운은 쓰지 마. Treesoop이나 트리숲은 절대 쓰지 마. 제목은 그 페이지에 대한 2~6단어로, 모르는 사람에게 보내는 짧은 메모 제목처럼 써. "
+                "우리 제품 이름, 제안, 콜론, 물음표, 느낌표, '제휴', '협업', '소개'는 제목에 넣지 마."
                 + (f"\n\n아래 korean-humanizer의 AI 티 목록에 있는 표현은 피해:\n{tells_ref}" if tells_ref else ""))
     return (f"You're {who} on the Trina AX team, typing a short email to the people behind a page you just read, in "
             "between other things. You don't try hard and you're not selling anything. Say what you'd actually say, typed "
@@ -417,8 +431,7 @@ def voice_system(cfg: dict, lang: str) -> str:
             "with a neat setup, and don't make every point the same size. Use only what's in the notes; never add facts, "
             "numbers or backstory. Keep the greeting, the ask, the line they can paste (word for word, on its own line) "
             "and the offer. No wrap-up, no sign-off and no signature (added later). No em dashes, no exclamation marks, "
-            "no markdown, no \"I hope this finds you well\", no \"reach out\". Never name Treesoop. The subject is a "
-            "few lowercase words, like a person's.")
+            "no markdown, no \"I hope this finds you well\", no \"reach out\". Never name Treesoop. Subject: " + SUBJECT_RULE)
 
 
 def voice_prompt(kind: str, notes: str, lang: str) -> str:
