@@ -130,8 +130,10 @@ After a **Get listed** card goes out, the watcher emails that site and asks it t
 2. **Email.** Claude writes it from `config/brief.md` (the Treesoop section holds the offers and the Gemini evidence,
    `docs/evidence/gemini-treesoop-2026-12-01.png`). AI workspace companies get "we'll feature you on the Treesoop or
    Trina AX blog"; other sites get "a post about you on the Treesoop blog, or an introduction to our clients". Korean
-   pages get Korean. A second pass humanizes it (English rules in the module; Korean uses the korean-humanizer skill's
-   `ai-tells.md` and its checker), and one more pass runs if the checker still finds AI tells. The opt-out line and
+   pages get Korean. A second pass humanizes it. Korean emails use Potenlab's own **korean-humanizer** skill in full (its
+   rewrite rules, `ai-tells.md`, the official-writing guide, and `humanize_lint.mjs --compare`, which also catches a
+   dropped number or date); it is read from the installed skill, so updates to it apply at once. English emails use
+   the rules in the module (korean-humanizer is Korean-only). One more pass runs if the checker still finds tells. The opt-out line and
    the signature are added by code.
 3. **Send.** From `Trina AX <contact@trina.app>` through Resend (trina.app is verified there), replies to
    contact@trina.app. Key: `RESEND_API_KEY` in `~/.config/trina-launch/env`.

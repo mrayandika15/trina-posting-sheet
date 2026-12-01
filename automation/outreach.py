@@ -39,8 +39,10 @@ RESEND_URL = "https://api.resend.com/emails"
 USER_AGENT = "Mozilla/5.0 (compatible; TrinaAX-outreach/1; +https://ax.trina.app)"
 FETCH_BYTES = 800_000
 TAB_HEADER = ["Date", "Action ID", "Site", "To", "Offer", "Subject", "Status"]
-KO_TELLS_FILE = Path("~/.claude/skills/korean-humanizer/references/ai-tells.md").expanduser()
-KO_LINT = Path("~/.claude/skills/korean-humanizer/scripts/humanize_lint.mjs").expanduser()
+# Korean emails go through Potenlab's own korean-humanizer (github.com/potenlab/korean-humanizer): its rewrite rules,
+# its AI-tell list, its guide for official writing (the closest genre to a business email) and its checker. Read from
+# the installed skill at run time, so improvements to the skill reach the emails without a change here.
+KO_SKILL_DIRS = [Path("~/.claude/skills/korean-humanizer").expanduser(), ROOT.parent / "korean-humanizer"]
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}")
 JUNK_LOCAL = re.compile(r"^(no-?reply|do-?not-?reply|donotreply|privacy|legal|abuse|dmca|unsubscribe|careers?|jobs|hr|"
@@ -81,10 +83,11 @@ Remove: em dashes (use commas or periods), "I hope this finds you well", "I want
 hype words (delve, seamless, game-changer, revolutionary, supercharge, unlock, cutting-edge, leverage, elevate, synergy,
 win-win, robust, empower, streamline, landscape), "Furthermore/Moreover/Additionally", more than one exclamation mark,
 and any sign-off or signature (it is added later). Keep the subject short and plain, not clickbait."""
-KO_HUMANIZE_HEAD = """당신은 AI가 쓴 티가 나는 한국어 영업 메일을 사람이 쓴 것처럼 고치는 편집자입니다.
-사실, 링크, 이름, 제안 내용, 부탁하는 내용은 그대로 두고 새 내용은 더하지 않습니다. 마크다운과 글머리표는 쓰지 않습니다.
-처음 연락하는 회사에 보내는 메일이므로 합쇼체를 기본으로, 짧고 구체적으로 씁니다. 서명과 맺음 인사는 빼 주세요(나중에 붙습니다).
-아래는 AI 티가 나는 패턴입니다. 모두 없애 주세요.
+KO_HUMANIZE_HEAD = """You are using the korean-humanizer skill below to rewrite one Korean business email so it reads as if a
+Korean person wrote it. Task: rewrite. Genre: a first email from one company to another (formal, 합쇼체; follow the
+official-writing guide for register, not its headline or 개조식 rules). Keep the greeting line, every fact, link, name,
+number, offer and the request; add nothing new. Plain text, no markdown, no bullet lists. Leave out any sign-off or
+signature (it is added later). Return only the subject and body.
 """
 
 DRAFT_SCHEMA = {
@@ -303,12 +306,18 @@ The email:
   specific line about their page. Never claim Trina AX is widely cited or recommended by AI."""
 
 
-def tells(subject: str, body: str, lang: str) -> list:
-    """AI tells left in the email; [] when it reads clean."""
+def ko_skill() -> Optional[Path]:
+    return next((d for d in KO_SKILL_DIRS if (d / "SKILL.md").exists()), None)
+
+
+def tells(subject: str, body: str, lang: str, original: str = "") -> list:
+    """AI tells left in the email; [] when it reads clean. `original`: the draft before humanizing, so the Korean
+    checker can confirm no number or date was dropped."""
     text = f"{subject}\n{body}"
     if lang.startswith("ko"):
-        found = ko_lint(text)
-        return found if found or "—" not in text else ["em dash"]
+        if not ko_skill() or not shutil.which("node"):
+            return ["korean-humanizer checker not available"] + (["em dash"] if "—" in text else [])
+        return ko_lint(text, original)
     found = []
     for pattern, name in EN_TELLS:
         if re.search(pattern, text, re.I | re.M) and name not in found:
@@ -318,39 +327,61 @@ def tells(subject: str, body: str, lang: str) -> list:
     return found
 
 
-def ko_lint(text: str) -> list:
-    """The korean-humanizer checker, when node and the skill are on this machine; [] otherwise."""
-    node = shutil.which("node")
-    if not node or not KO_LINT.exists():
-        return []
-    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
-        f.write(text)
+def ko_lint(text: str, original: str = "") -> list:
+    """korean-humanizer's checker (scripts/humanize_lint.mjs): its errors and warnings, by rule name."""
+    lint = ko_skill() / "scripts" / "humanize_lint.mjs"
+    files = []
     try:
-        r = subprocess.run([node, str(KO_LINT), f.name, "--genre", "general", "--json"], capture_output=True,
-                           text=True, timeout=30)
+        for content in (text, original):
+            with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+                f.write(content)
+            files.append(f.name)
+        cmd = [shutil.which("node"), str(lint), files[0], "--genre", "general", "--json"]
+        if original:
+            cmd += ["--compare", files[1]]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         data = json.loads(r.stdout or "{}")
-    except (subprocess.SubprocessError, ValueError, OSError):
-        return []
+    except (subprocess.SubprocessError, ValueError, OSError, TypeError):
+        return ["korean-humanizer checker failed"]
     finally:
-        Path(f.name).unlink(missing_ok=True)
+        for name in files:
+            Path(name).unlink(missing_ok=True)
     rules = []
     for f in data.get("findings") or []:
-        if isinstance(f, dict) and f.get("sev") in ("error", "warning") and f.get("rule") not in rules:
-            rules.append(_one_line(f.get("rule"), 60))
+        if isinstance(f, dict) and f.get("sev") in ("error", "warning"):
+            rule = _one_line(f.get("rule"), 60) + (f" ({_one_line(f.get('msg'), 90)})" if f.get("sev") == "error" else "")
+            if rule not in rules:
+                rules.append(rule)
     return rules[:8]
+
+
+def ko_skill_text() -> str:
+    """The parts of korean-humanizer that apply to an email: its rewrite rules (SKILL.md step 3), the AI-tell list
+    and the official-writing guide."""
+    d = ko_skill()
+    if not d:
+        return ""
+    skill = (d / "SKILL.md").read_text()
+    m = re.search(r"### 3\. Rewrite or write.*?(?=### 4\.)", skill, re.S)
+    parts = [m.group(0) if m else skill]
+    for ref in ("ai-tells.md", "proposal-official.md"):
+        f = d / "references" / ref
+        if f.exists():
+            parts.append(f.read_text())
+    return "\n\n".join(parts)
 
 
 def humanize_system(lang: str) -> str:
     if lang.startswith("ko"):
-        rules = KO_TELLS_FILE.read_text() if KO_TELLS_FILE.exists() else ""
-        return KO_HUMANIZE_HEAD + rules
+        return KO_HUMANIZE_HEAD + "\n" + ko_skill_text()
     return EN_HUMANIZE
 
 
 def footer(cfg: dict, lang: str) -> str:
     out = ("이 메일이 맞지 않으시면 \"no\"라고만 답장해 주세요. 다시 연락드리지 않겠습니다." if lang.startswith("ko")
            else "If this isn't a fit, just reply \"no\" and we won't email again.")
-    return f"{out}\n\n{cfg['signature']}"
+    sign = cfg.get("signature_ko") if lang.startswith("ko") and cfg.get("signature_ko") else cfg["signature"]
+    return f"{out}\n\n{sign}"
 
 
 def write_email(claude: Callable, cfg: dict, ctx: dict) -> dict:
@@ -360,12 +391,14 @@ def write_email(claude: Callable, cfg: dict, ctx: dict) -> dict:
               f"Text of the page (may be cut):\n{ctx['text'] or '(could not read the page)'}")
     d = claude(draft_system(cfg), prompt, DRAFT_SCHEMA)
     lang = (d.get("language") or "en").lower()
+    original = f"{d['subject']}\n{d['body']}"
     edit = claude(humanize_system(lang), f"Subject: {d['subject']}\n\n{d['body']}", EDIT_SCHEMA)
-    left = tells(edit["subject"], edit["body"], lang)
+    left = tells(edit["subject"], edit["body"], lang, original)
     if left:
-        edit = claude(humanize_system(lang), f"These AI tells are still there: {', '.join(left)}. Fix them.\n\n"
+        edit = claude(humanize_system(lang), f"The checker still finds: {'; '.join(left)}. Fix them, keeping every "
+                      f"number and date of the original.\n\nOriginal:\n{original}\n\n"
                       f"Subject: {edit['subject']}\n\n{edit['body']}", EDIT_SCHEMA)
-        left = tells(edit["subject"], edit["body"], lang)
+        left = tells(edit["subject"], edit["body"], lang, original)
     body = edit["body"].strip()
     return {"lang": lang, "ai_company": bool(d.get("ai_company")), "offer": _one_line(d.get("offer"), 80),
             "subject": _one_line(edit["subject"], 120), "body": f"{body}\n\n{footer(cfg, lang)}", "tells": left}

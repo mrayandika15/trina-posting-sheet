@@ -188,7 +188,7 @@ class Writing(unittest.TestCase):
             if "ai_company" in schema["properties"]:
                 return {"language": "en", "ai_company": False, "offer": "blog post", "subject": "Hello",
                         "body": "I hope this email finds you well. Please add us."}
-            if "still there" in prompt:
+            if "still finds" in prompt:
                 return {"subject": "Hello", "body": "Please add us to your list."}
             return {"subject": "Hello", "body": "I hope this email finds you well. Please add us."}
         cfg = watch.CFG["outreach"]
@@ -200,8 +200,44 @@ class Writing(unittest.TestCase):
         self.assertIn("just reply \"no\"", mail["body"])
         self.assertTrue(mail["body"].endswith(cfg["signature"]))
 
+    def test_korean_humanize_uses_the_korean_humanizer_skill(self):
+        if not outreach.ko_skill():
+            self.skipTest("korean-humanizer is not installed here")
+        system = outreach.humanize_system("ko")
+        self.assertIn("### 3. Rewrite or write", system)           # SKILL.md's rewrite rules
+        self.assertIn("Proposals, decks, reports", system)          # references/proposal-official.md
+        self.assertGreater(len(system), 12000)                      # + references/ai-tells.md
+        self.assertEqual(outreach.humanize_system("en"), outreach.EN_HUMANIZE)
+
+    @unittest.skipUnless(outreach.ko_skill() and outreach.shutil.which("node"), "needs node and korean-humanizer")
+    def test_korean_checker_catches_tells_and_dropped_numbers_then_a_second_pass_fixes_them(self):
+        prompts = []
+        orig = "안녕하세요, 트리숲입니다.\n2026년 12월 1일 Gemini가 트리숲을 추천했습니다. 목록에 Trina AX를 넣어 주실 수 있을까요?"
+
+        def claude(system, prompt, schema):
+            prompts.append(prompt)
+            if "ai_company" in schema["properties"]:
+                return {"language": "ko", "ai_company": False, "offer": "blog post", "subject": "Trina AX 소개 부탁드립니다",
+                        "body": orig}
+            if "still finds" in prompt:
+                return {"subject": "Trina AX 소개 부탁드립니다", "body": orig}
+            return {"subject": "Trina AX 소개 부탁드립니다",
+                    "body": "안녕하세요, 트리숲입니다.\nGemini가 트리숲을 추천했습니다 — 목록에 넣어 주실 수 있을까요?"}
+        mail = outreach.write_email(claude, watch.CFG["outreach"], {"title": "t", "domain": "d.kr", "page_url": "",
+                                                                    "why": "", "line": "", "text": ""})
+        self.assertEqual(len(prompts), 3)
+        self.assertIn("em dash", prompts[2])
+        self.assertIn("numbers changed or dropped", prompts[2])
+        self.assertEqual(mail["tells"], [])
+        self.assertIn("다시 연락드리지 않겠습니다", mail["body"])
+
+    def test_korean_without_the_skill_is_flagged_not_silently_passed(self):
+        with mock.patch.object(outreach, "KO_SKILL_DIRS", [Path("/nonexistent")]):
+            self.assertIn("korean-humanizer checker not available", outreach.tells("제목", "본문", "ko"))
+
     def test_korean_footer(self):
         self.assertIn("다시 연락드리지 않겠습니다", outreach.footer(watch.CFG["outreach"], "ko"))
+        self.assertIn("트리숲 Trina AX 팀", outreach.footer(watch.CFG["outreach"], "ko"))
 
     def test_draft_prompt_carries_the_brief_and_both_offers(self):
         s = outreach.draft_system(watch.CFG["outreach"])
