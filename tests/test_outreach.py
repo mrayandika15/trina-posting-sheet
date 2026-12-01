@@ -198,7 +198,7 @@ class Writing(unittest.TestCase):
         self.assertEqual(len(calls), 3)
         self.assertEqual(mail["tells"], [])
         self.assertTrue(mail["body"].startswith("Please add us to your list."))
-        self.assertIn("I won't email again", mail["body"])
+        self.assertIn("I won't follow up", mail["body"])
         self.assertTrue(mail["body"].endswith(cfg["signature"]))
 
     def test_korean_humanize_uses_the_korean_humanizer_skill(self):
@@ -236,6 +236,16 @@ class Writing(unittest.TestCase):
         with mock.patch.object(outreach, "KO_SKILL_DIRS", [Path("/nonexistent")]):
             self.assertIn("korean-humanizer checker not available", outreach.tells("제목", "본문", "ko"))
 
+    def test_greeting_survives_the_edit_pass(self):
+        def claude(system, prompt, schema):
+            if "language" in schema["properties"]:
+                return {"language": "en", "ai_company": False, "detail": "d", "fit": "f", "blurb": "b",
+                        "post_idea": "p", "offer": "post", "subject": "your list", "body": "Hi Jonas,\n\nYour matrix."}
+            return {"subject": "your list", "body": "Your matrix has a fit column."}
+        mail = outreach.write_email(claude, watch.CFG["outreach"], {"title": "t", "domain": "d.io", "page_url": "",
+                                                                    "why": "", "line": "", "text": ""})
+        self.assertTrue(mail["body"].startswith("Hi Jonas,\n\nYour matrix has"))
+
     def test_no_pdf_unless_switched_on(self):
         # a PDF from a stranger reads like marketing; it goes only when attach is true
         self.assertNotIn("PDF", outreach.footer(watch.CFG["outreach"], "en"))
@@ -244,11 +254,11 @@ class Writing(unittest.TestCase):
     def test_signed_by_a_person(self):
         cfg = {**watch.CFG["outreach"], "sender_name": "Raka"}
         self.assertTrue(outreach.footer(cfg, "en").split("\n\n")[-1].startswith("Raka\n"))
-        self.assertIn("from Raka at Treesoop", outreach.draft_system(cfg))
+        self.assertIn("cold email from Raka", outreach.draft_system(cfg))
 
     def test_draft_prompt_asks_for_a_personal_email(self):
         s = outreach.draft_system(watch.CFG["outreach"])
-        for want in ("detail", "blurb", "post_idea", "first\nperson singular", "16.5K clicks"):
+        for want in ("detail", "blurb", "post_idea", "first person singular", "16.5K clicks"):
             self.assertIn(want, s)
 
     def test_korean_email_gets_the_korean_pdf(self):

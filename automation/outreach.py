@@ -73,14 +73,18 @@ EN_TELLS = [
     (r"^(Furthermore|Moreover|Additionally|In conclusion|Ultimately),", "stiff connector"),
     (r"\bin today's [a-z-]+ (world|landscape|age)\b", "\"in today's world\""),
     (r"\b(I'm|I am) (thrilled|excited) to\b", "\"excited to\""),
+    (r"\breach(ing)? out\b", "\"reach out\""),
+    (r"\b(stuck with me|caught my eye|came across)\b", "stock opener"),
+    (r"\b(our|my) (prompts|checks)\b|\bcited (your|it|you)\b", "says how we found them"),
+    (r"\b(partnership|opportunit(y|ies)|collaboration)\b", "pitch word"),
     (r"\bLooking forward to hearing from you\b", "stock sign-off"),
 ]
 EN_HUMANIZE = """You edit cold emails so they read like a busy person typed them, not an AI.
 Keep every fact, link, name, number, offer and the request exactly; add nothing new. Keep the greeting line.
 Keep the ready-to-paste entry for their page word for word, on its own lines. Plain text, no markdown.
-Write like one person writing to another site owner they've just read: short, specific, a little informal,
-contractions are fine, first person singular. Vary sentence length. Keep the opening about their page; cut any
-sentence that would fit an email to any other site.
+Write like one person typing a quick note to someone whose page they just read: short sentences, everyday words,
+contractions, first person singular, no jargon. Keep the opening about their page; cut any sentence that would fit an
+email to any other site, and any sentence that only sells. Shorter is better; never make it longer.
 Remove: em dashes (use commas or periods), "I hope this finds you well", "I wanted to reach out", "not just X but Y",
 hype words (delve, seamless, game-changer, revolutionary, supercharge, unlock, cutting-edge, leverage, elevate, synergy,
 win-win, robust, empower, streamline, landscape), "Furthermore/Moreover/Additionally", more than one exclamation mark,
@@ -295,41 +299,40 @@ def brief() -> str:
 
 def draft_system(cfg: dict) -> str:
     who = cfg.get("sender_name") or "someone on the Trina AX team"
-    return f"""You write one short first email from {who} at Treesoop to the people behind one web page, asking them to
-add Trina AX to that page and offering something real back. It must read like a person who actually read their page
-wrote it to them alone, not like marketing: if the same email could go to any other site, it is wrong.
+    limit = cfg.get("max_words", 120)
+    return f"""You write a short cold email from {who}, who works on Trina AX at Treesoop, to the person or team behind
+one web page. The ask: add Trina AX to that page. In return, one real favour. It should read like a quick note one
+person typed to another after reading their page, not a pitch. If the same email could go to any other site, it's wrong.
 
 Facts you may use. Use nothing that is not here; never invent clients, numbers, results or quotes:
 {brief()}
 
 First read their page and fill in the notes:
-- detail: one concrete thing on the page that a skimmer would miss (a criterion they use, a tool they rank, a problem
-  they describe, a line they wrote). Name it specifically; never "great article" or "really enjoyed".
-- fit: where Trina AX would sit on that page (which section, list or comparison) and why it fits their own criteria.
-- blurb: a ready-to-paste entry for Trina AX written in the same shape as the other entries on their page (a list item,
-  a table row, a short paragraph), from the facts only, with the GitHub link. If the page has no entries, two sentences.
-- post_idea: one specific post Treesoop could write about them or their product (a title), something their readers
-  or ours would actually want; for an AI workspace or AI assistant company, a feature of their product.
+- detail: one concrete thing on the page that shows you read it (a row in their table, a point they make, a tool they
+  rank). Specific, never "great article".
+- fit: where Trina AX would go on that page.
+- blurb: one line they could paste, in the same shape as their other entries, with the GitHub link. At most 30 words.
+- post_idea: one post Treesoop could write about them or their product (a plain title).
 
-Pick the offer:
-- The site itself sells an AI workspace, AI assistant or enterprise AI search product: the post_idea as a feature on
-  the Treesoop blog (https://treesoop.com/blog) or the Trina AX blog (https://ax.trina.app/blog).
-- Any other site: the post_idea on the Treesoop blog, or an introduction to Treesoop's clients if their product is
-  something companies adopting AI would buy. Use one offer, the one that suits them; don't list options.
+The offer: the post_idea on the Treesoop blog (for an AI workspace or AI assistant company, a feature of their product
+on the Treesoop or Trina AX blog). Only if a post makes no sense, an introduction to Treesoop's clients. One offer only.
 
-The email body, in the page's language (a Korean page gets a Korean business email in 합쇼체, else English), first
-person singular ("I", "저는"), plain text, no markdown:
-1. Greeting: "Hi <site> team," (or a person's name if the page names its author) / "안녕하세요, <site> 팀께".
-2. The detail, in one or two sentences, and how it connects to Trina AX. This is the opening; no introduction of
-   yourself or your company before it.
-3. The ask in one plain sentence, then the blurb on its own lines so they can paste it.
-4. The offer, tied to them: the post_idea by name. Say why it's worth their while in one sentence using the Treesoop
-   facts as they are (the Google Search numbers; Gemini recommending Treesoop).
-5. One short closing line that makes a reply easy (a yes/no question). Nothing after it.
-Under {cfg['max_words'] - 30} words with the blurb. Subject: under 8 words, names their page or product, reads like a
-person's subject line, not a campaign. No sign-off or signature (added after you). No hype words, no em dashes, no
-exclamation marks, no "I hope this finds you well", no "partnership opportunity". Never promise them traffic, readers
-or results; give the numbers and let them judge. Never claim Trina AX is widely cited or recommended by AI."""
+How it reads, in the page's language (Korean page: a short, polite Korean email in 합쇼체; otherwise English):
+- "Hi <first name>," if the page names its author, else "Hi <site> team," / "안녕하세요, <site> 팀".
+- Line 1: the detail, in your own words, like you're telling them what caught your eye. No compliment words, no
+  stock openers ("stuck with me", "caught my eye", "I came across"). Never say how we found the page (AI answers,
+  Claude, Google rankings, our prompts or checks): that's our business, not theirs.
+- Then say who you are in half a sentence ("I work on Trina AX, an open-source ...") and ask plainly if they'd add it.
+- The blurb on its own line, introduced casually ("Here's a line if it helps:").
+- The favour in one or two sentences, with the post title and one number: Treesoop's 16.5K clicks from Google in the
+  last six months. Leave Gemini out.
+- End with a short, easy question ("Worth a shot?", "Would that work?").
+Write like people talk: short sentences, everyday words, contractions, first person singular. No jargon, no semicolons,
+no lists, no markdown. At most {limit} words including the blurb. Subject: 2 to 6 words, lowercase is fine, like a
+person's subject line (their page or product in it), never a campaign line.
+No sign-off or signature (added after you). No hype words, no em dashes, no exclamation marks, no "I hope this finds
+you well", no "reach out", no "partnership", no "opportunity". Never promise them traffic, readers or results.
+Never claim Trina AX is widely cited or recommended by AI."""
 
 
 def ko_skill() -> Optional[Path]:
@@ -417,7 +420,7 @@ def footer(cfg: dict, lang: str) -> str:
         attached = ("Trina AX 소개 자료 한 장을 PDF로 첨부했습니다.\n\n" if lang.startswith("ko")
                     else "I've attached a one-page overview of Trina AX (PDF).\n\n")
     out = ("관심 없으시면 답장 안 하셔도 됩니다. 다시 연락드리지 않겠습니다." if lang.startswith("ko")
-           else "No worries if not. I won't email again.")
+           else "If it's not for you, no worries. I won't follow up.")
     sign = cfg.get("signature_ko") if lang.startswith("ko") and cfg.get("signature_ko") else cfg["signature"]
     if cfg.get("sender_name"):
         sign = f"{cfg['sender_name']}\n{sign}"
@@ -440,6 +443,10 @@ def write_email(claude: Callable, cfg: dict, ctx: dict) -> dict:
                       f"Subject: {edit['subject']}\n\n{edit['body']}", EDIT_SCHEMA)
         left = tells(edit["subject"], edit["body"], lang, original)
     body = edit["body"].strip()
+    greet = re.compile(r"^(hi|hello|hey|dear|안녕)", re.I)
+    first = d["body"].strip().splitlines()[0] if d["body"].strip() else ""
+    if greet.match(first) and not greet.match(body):
+        body = f"{first}\n\n{body}"  # the edit pass sometimes drops the greeting
     return {"lang": lang, "ai_company": bool(d.get("ai_company")), "offer": _one_line(d.get("offer"), 80),
             "attached": bool(cfg.get("attach") and attachment(cfg, lang)),
             "detail": _one_line(d.get("detail"), 200), "post_idea": _one_line(d.get("post_idea"), 160),
