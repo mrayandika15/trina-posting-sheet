@@ -19,6 +19,21 @@
   "google_searches_per_look": 3,
   "_daily": "daily_google_searches: on the days after the weekly check (Tuesday to Sunday) each day re-searches this many questions on Google, stalest result first, so fresh community threads become cards while they are still active. The AI engines are still asked only on Monday (Dion's rule).",
   "daily_google_searches": 4,
+  "_outreach": "outreach: after a Get listed card goes out (and its Actions row is still New), find an email on that site, draft a short request with an offer (config/brief.md, Treesoop section), humanize it, then send it from contact@trina.app through Resend and reply in the card's thread. send false = dry run: the draft goes to the thread as 'not sent' and nothing is emailed. RESEND_API_KEY lives in ~/.config/trina-launch/env.",
+  "outreach": {
+    "enabled": true,
+    "send": false,
+    "emails_per_day": 3,
+    "sites_per_look": 2,
+    "from": "Trina AX <contact@trina.app>",
+    "reply_to": "contact@trina.app",
+    "signature": "The Trina AX team at Treesoop\nhttps://ax.trina.app · https://treesoop.com",
+    "tab": "Outreach",
+    "draft_reuse_days": 14,
+    "max_words": 170,
+    "contact_paths": ["/contact", "/contact-us", "/about", "/about-us", "/pages/contact", "/write-for-us", "/advertise", "/partners", "/policies/contact-information"]
+  },
+
   "_room_badges": "room_badges: true once the Trina AX server draws priority badges and label chips (trina-ax PR #836 released). Then the card title drops \" · High priority\" and the text drops the \"Found on\" line, since the badge and chips show them. Off (the team's choice, 2026-11-30): priority and sources stay plain text in the card, and the badge fields are not sent.",
   "room_badges": false,
   "ai_batch_size": 4,

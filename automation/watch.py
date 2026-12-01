@@ -12,7 +12,9 @@ The questions come from config/prompts.json or, with "questions_source": "sheet"
 (automation/questions.py). Each look also keeps new phrasing people use (signals) and, when enough has come in,
 lets automation.questions swap a few questions.
 
-It only recommends. It never posts, comments, votes or replies anywhere. Cards have no owner.
+It never posts, comments, votes or replies in communities. The one thing it sends outside is the outreach email
+(automation/outreach.py): after a Get listed card, one short email to that site, asking it to include Trina AX.
+Cards have no owner.
 Keys stay on main-server: every call runs there over `ssh -o BatchMode=yes`, reading the key on the server.
 """
 from __future__ import annotations
@@ -37,6 +39,7 @@ from typing import Callable, Iterator, Optional
 
 from automation import state as atomic
 from automation.notify import KST, SHEET_ID, SHEET_URL, NotifyError, _one_line, send_card
+from automation.outreach import http_fetch, resend_mail
 from automation.policy import ROOT
 
 CFG = json.loads((ROOT / "config" / "watch.json").read_text())
@@ -194,6 +197,11 @@ def idem(key: str) -> str:
     return hashlib.sha256(f"ai-watch\0{key}".encode()).hexdigest()
 
 
+def outreach_thread(key: str) -> str:
+    from automation.outreach import thread_key  # noqa: PLC0415
+    return thread_key(key)
+
+
 def short_hash(*parts: object) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:10]
 
@@ -300,8 +308,9 @@ class Watch:
     def __init__(self, remote: Remote = ssh_remote, gws: Gws = gws_call, send: Callable = send_card,
                  claude: Claude = claude_json, now: Callable[[], dt.datetime] = None, rng: random.Random = None,
                  state_file: Path = None, mentions_dir: Path = None, prompts: list = None, out=None,
-                 questions_dir: Path = None):
+                 questions_dir: Path = None, fetch: Callable = http_fetch, mail: Callable = resend_mail):
         self.remote, self.gws, self.send, self.claude = remote, gws, send, claude
+        self.fetch, self.mail = fetch, mail
         self._now = now or (lambda: dt.datetime.now(KST))
         self.rng = rng or random.Random()
         self.state_file = Path(state_file or STATE_FILE)
@@ -394,6 +403,7 @@ class Watch:
         state["last_look"] = iso(t)
         state["looks"] = [x for x in state["looks"] if parse(x) > t - dt.timedelta(days=14)] + [iso(t)]
         self.save(state)
+        sheet = None
         try:
             self.gather(state, t)
             sheet = self.read_sheet()
@@ -403,6 +413,7 @@ class Watch:
             code = 1 if any(d["status"] == "failed" for d in delivered) else 0
         except Exception as e:  # noqa: BLE001  (a crashing look must still be reported to the room)
             traceback.print_exc()
+            sheet = None  # a crashed look sends no outreach email
             self.add_problem(state, t, "crash", f"A look crashed: {type(e).__name__}: {str(e)[:160]}",
                              "Nothing was checked this time. It tries again on the next look.")
             delivered = self.deliver(state, t, None, kinds=("update",))
@@ -415,6 +426,11 @@ class Watch:
             note = f"weekly report skipped: {_one_line(f'{type(e).__name__}: {e}', 160)}"
         if note:
             self.report["events"].append(note)
+        try:
+            from automation import outreach  # noqa: PLC0415
+            self.report["events"] += outreach.run(self, state, t, sheet)
+        except Exception as e:  # noqa: BLE001  (outreach must never break a look)
+            self.report["events"].append(f"outreach skipped: {_one_line(f'{type(e).__name__}: {e}', 160)}")
         self.maybe_refresh(state, t)
         self.save(state)
         self.print_look(t, state, delivered, dry)
@@ -1069,7 +1085,9 @@ class Watch:
             return "would send"
         try:
             level, found = card_meta(c)
-            status = self.send(title, text, link, idem=idem(f"{c['key']}|{c.get('id', '')}"),
+            # an action's card opens its own thread, so the outreach email can be reported under it
+            thread = {"thread": outreach_thread(c["key"])} if c.get("action") else {}
+            status = self.send(title, text, link, idem=idem(f"{c['key']}|{c.get('id', '')}"), **thread,
                                **({"priority": level.lower(), "labels": found} if level and CFG.get("room_badges") else {}))
         except NotifyError as e:
             self.save(state)

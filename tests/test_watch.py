@@ -90,17 +90,18 @@ class Sheet:
             for r in body["requests"]:
                 if "addSheet" in r:
                     self.tabs.append(r["addSheet"]["properties"])
-                    self.values["Actions"] = []
+                    self.values[r["addSheet"]["properties"]["title"]] = []
             return {}
+        tab = re.match(r"'([^']+)'", (params or {}).get("range", "'Actions'")).group(1)
         if args[-1] == "update":
-            self.values["Actions"] = body["values"] + self.values.get("Actions", [])[1:]
+            self.values[tab] = body["values"] + self.values.get(tab, [])[1:]
             return {}
         if args[-1] == "append":
             assert params["valueInputOption"] == "RAW" and params["insertDataOption"] == "OVERWRITE"
-            self.values["Actions"] += body["values"]
+            self.values[tab] += body["values"]
             return {}
         if args[-1] == "get":
-            return {"values": self.values.get("Actions", [])}
+            return {"values": self.values.get(tab, [])}
         raise AssertionError(args)
 
     def rows(self):
@@ -116,12 +117,17 @@ class Send:
     def __init__(self, fail=0):
         self.cards, self.fail = [], fail
 
-    def __call__(self, title, text, link=None, idem=None, priority=None, labels=None):
+    def __call__(self, title, text, link=None, idem=None, priority=None, labels=None, thread=None):
         if self.fail:
             self.fail -= 1
             raise NotifyError("Card not delivered: HTTP 500.")
-        self.cards.append({"title": title, "text": text, "link": link, "idem": idem, "priority": priority, "labels": labels})
+        self.cards.append({"title": title, "text": text, "link": link, "idem": idem, "priority": priority, "labels": labels,
+                           "thread": thread})
         return 200
+
+
+def no_network(*args, **kw):
+    raise AssertionError("a test reached the network")
 
 
 def judge_all(fit=True):
@@ -147,7 +153,9 @@ class Base(unittest.TestCase):
         self.clock = [at(24, 10)]
         self.remote, self.sheet, self.send, self.claude = Remote(), Sheet(), Send(), judge_all()
         # most tests check the per-look behaviour; WeeklyCheck below turns the weekly check on
-        cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": False, "google_searches_per_look": 2})
+        # outreach has its own tests (test_outreach.py); here it stays off so no look reaches a real site
+        cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": False, "google_searches_per_look": 2,
+                                                   "outreach": {**watch.CFG["outreach"], "enabled": False}})
         cfg.start()
         self.addCleanup(cfg.stop)
 
@@ -155,7 +163,8 @@ class Base(unittest.TestCase):
         w = watch.Watch(remote=kw.get("remote", self.remote), gws=kw.get("gws", self.sheet), send=kw.get("send", self.send),
                         claude=kw.get("claude", self.claude), now=lambda: self.clock[0], rng=kw.get("rng", random.Random(1)),
                         state_file=self.dir / "watch" / "state.json", mentions_dir=self.mentions, prompts=PROMPTS,
-                        out=io.StringIO(), questions_dir=self.dir / "questions")
+                        out=io.StringIO(), questions_dir=self.dir / "questions", fetch=kw.get("fetch", no_network),
+                        mail=kw.get("mail", no_network))
         return w
 
     def look(self, when=None, **kw):
@@ -787,6 +796,38 @@ class OtherCards(Base):
         self.look(at(24, 13))
         self.look(at(24, 16))
         self.assertEqual(len([c for c in self.send.cards if c["title"].startswith("Recommendation: Get listed")]), 1)
+
+    def test_get_listed_card_opens_a_thread_and_the_outreach_draft_replies_in_it(self):
+        self.claude_file([{"prompt_id": p["id"], "prompt": p["prompt"], "engine": "claude", "mentioned": False,
+                           "cited": False, "competitors": ["Claude Team plan"], "answer_excerpt": "Use Glean",
+                           "sources": [{"title": "Top 10 team AI tools", "url": "https://reviews.example/top-ai?x=1"}]}
+                          for p in PROMPTS[:3]])
+        self.remote = Remote(google=serp(result(1, "claude.com", "Claude Team", "")))
+        judge = judge_all()
+
+        def claude(system, prompt, schema):
+            if "ai_company" in schema["properties"]:
+                return {"language": "en", "ai_company": False, "offer": "post on the Treesoop blog",
+                        "subject": "Trina AX for your list", "body": "Hi Reviews team,\nCould you add Trina AX?"}
+            if set(schema["properties"]) == {"subject", "body"}:
+                return {"subject": "Trina AX for your list", "body": prompt.split("\n\n", 1)[1]}
+            return judge(system, prompt, schema)
+
+        def fetch(url):
+            if url == "https://reviews.example/top-ai?x=1":
+                return url, "<p>Ten tools</p><a href='mailto:editor@reviews.example'>mail</a>"
+            raise OSError("404")
+        with unittest.mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": True, "send": False}}):
+            self.look(claude=claude, fetch=fetch)  # dry run: mail stays no_network, so any email would fail the test
+        card = next(c for c in self.send.cards if c["title"].startswith("Recommendation: Get listed"))
+        note = next(c for c in self.send.cards if c["title"].startswith("Email draft for reviews.example"))
+        self.assertTrue(card["thread"].startswith("card:"))
+        self.assertEqual(note["thread"], card["thread"])
+        self.assertIn("Would go to: editor@reviews.example", note["text"])
+        self.assertIn("Could you add Trina AX?", note["text"])
+        self.assertEqual(self.state()["outreach"]["reviews.example"]["status"], "drafted")
+        self.assertEqual(self.sheet.values["Outreach"][1][2:4], ["reviews.example", "editor@reviews.example"])
+        self.assertEqual(len(self.sheet.rows()), 1)  # the Actions tab is untouched by outreach
 
     def test_write_a_page_when_everyone_names_competitors(self):
         self.claude_file([{"prompt_id": "p1", "prompt": "x", "engine": "claude", "mentioned": False, "cited": False,

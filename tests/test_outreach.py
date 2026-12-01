@@ -1,0 +1,339 @@
+from __future__ import annotations
+
+import datetime as dt
+import io
+import json
+import sys
+import tempfile
+import unittest
+import urllib.error
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from automation import outreach, watch  # noqa: E402
+from automation.notify import KST, NotifyError  # noqa: E402
+
+KEY = "re_" + "S" * 30
+
+
+def at(day, hour=10):
+    return dt.datetime(2026, 12, day, hour, tzinfo=KST)
+
+
+class FakeSheet:
+    def __init__(self):
+        self.tabs, self.values = [{"sheetId": 1, "title": "Actions"}], {}
+
+    def __call__(self, *args, params=None, body=None):
+        if args[-1] == "get" and "range" not in (params or {}):
+            return {"sheets": [{"properties": t} for t in self.tabs]}
+        if args[-1] == "batchUpdate":
+            self.tabs.append(body["requests"][0]["addSheet"]["properties"])
+            return {}
+        tab = params["range"].split("'")[1]
+        self.values.setdefault(tab, [])
+        if args[-1] == "update":
+            self.values[tab][:0] = body["values"]
+        elif args[-1] == "append":
+            self.values[tab] += body["values"]
+        return {}
+
+
+class W:
+    """The parts of automation.watch.Watch that outreach.run uses."""
+
+    def __init__(self, pages=None, mail_fail=None, dry=False, send_fail=False):
+        self.pages, self.mail_fail, self.dry, self.send_fail = pages or {}, mail_fail, dry, send_fail
+        self.cards, self.mails, self.drafts, self.saves = [], [], 0, 0
+        self.gws, self.report, self.out = FakeSheet(), {"events": []}, io.StringIO()
+
+    def in_hours(self, t):
+        return 9 <= t.hour < 21
+
+    def fetch(self, url):
+        if url in self.pages:
+            return url, self.pages[url]
+        raise urllib.error.URLError("404")
+
+    def mail(self, payload, idem_key):
+        if self.mail_fail:
+            raise outreach.OutreachError(self.mail_fail)
+        self.mails.append((payload, idem_key))
+        return "msg_1"
+
+    def claude(self, system, prompt, schema):
+        if "ai_company" in schema["properties"]:
+            self.drafts += 1
+            ai = "workspace" in prompt.lower()
+            return {"language": "en", "ai_company": ai, "offer": "feature on our blog" if ai else "post on Treesoop blog",
+                    "subject": "Adding Trina AX to your list",
+                    "body": "Hi team,\nYour list of self-hosted assistants is useful. Could you add Trina AX?"}
+        return {"subject": prompt.split("\n", 1)[0].removeprefix("Subject: "), "body": prompt.split("\n\n", 1)[1]}
+
+    def send(self, title, text, link=None, thread=None, idem=None):
+        if self.send_fail:
+            raise NotifyError("Card not delivered: HTTP 500.")
+        self.cards.append({"title": title, "text": text, "link": link, "thread": thread, "idem": idem})
+        return 200
+
+    def save(self, state):
+        self.saves += 1
+
+    def say(self, line=""):
+        print(line, file=self.out)
+
+
+def action(rid, key, level="Medium", sent="2026-12-01T11:00:00+09:00", link=None):
+    domain = outreach.site_of(key)
+    return key, {"id": rid, "type": "Get listed", "found": sent, "sent_at": sent, "level": level,
+                 "line": f"\"Top tools\" · {domain} · cited by Claude for 2 prompts",
+                 "link": link if link is not None else f"https://{key.split(':', 1)[1]}"}
+
+
+def setup(*acts, status="New"):
+    state = {"actions": dict(acts), "outreach": {}}
+    sheet = {a["id"]: {"ID": a["id"], "Status": status} for _, a in acts}
+    return state, sheet
+
+
+ZIMA = action("A-017", "listed:shop.zimaspace.com/blogs/top-10")
+ZIMA_PAGE = {"https://shop.zimaspace.com/blogs/top-10": "<p>Top 10 open-source AI assistants</p>",
+             "https://shop.zimaspace.com/": "<footer>Write to <a href='mailto:noreply@zimaspace.com'>us</a></footer>",
+             "https://zimaspace.com/contact": "<p>Partnerships: partner@zimaspace.com, support@zimaspace.com</p>"}
+
+
+class Cfg(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": True, "send": False}})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def live(self):
+        p = mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": True, "send": True}})
+        p.start()
+        self.addCleanup(p.stop)
+
+
+class Contacts(unittest.TestCase):
+    def test_base_domain(self):
+        self.assertEqual(outreach.base_domain("shop.zimaspace.com"), "zimaspace.com")
+        self.assertEqual(outreach.base_domain("blog.example.co.kr"), "example.co.kr")
+        self.assertEqual(outreach.base_domain("www.premai.io"), "premai.io")
+
+    def test_site_of_both_key_shapes(self):
+        self.assertEqual(outreach.site_of("listed:blog.premai.io/11-best"), "blog.premai.io")
+        self.assertEqual(outreach.site_of("listed:brside.com:ai guardrails for employees"), "brside.com")
+
+    def test_emails_in_mailto_text_and_cloudflare(self):
+        cf = "".join(f"{b:02x}" for b in [0x42] + [ord(c) ^ 0x42 for c in "hi@site.io"])
+        html = (f"<a href='mailto:Editor@Site.io?subject=x'>e</a> write to press [at] site.io "
+                f"<span data-cfemail=\"{cf}\"></span> logo@2x.png")
+        self.assertEqual(sorted(outreach.emails_in(html)), ["editor@site.io", "hi@site.io", "press@site.io"])
+
+    def test_pick_contact_only_the_sites_own_domain_and_never_junk(self):
+        emails = ["someone@gmail.com", "noreply@site.io", "privacy@site.io", "info@site.io", "partnerships@blog.site.io"]
+        self.assertEqual(outreach.pick_contact(emails, "blog.site.io"), "partnerships@blog.site.io")
+        self.assertEqual(outreach.pick_contact(["someone@gmail.com", "noreply@site.io"], "site.io"), "")
+        self.assertEqual(outreach.pick_contact(["jane.doe@acme.com", "x@mail.site.io", "name@example.com"], "site.io",
+                                               other_domains=True), "")
+
+    def test_another_company_domain_only_from_home_or_contact_pages(self):
+        pages = {"https://shop.zimaspace.com/blogs/x": "comment by fan@gmail.com, quoted editor@othersite.com",
+                 "https://shop.zimaspace.com/": "<a href='mailto:lauren.pan@icewhale.org'>x</a> shop@icewhale.org",
+                 "https://shop.zimaspace.com/policies/contact-information": "business@icewhale.org pr@icewhale.org "
+                                                                            "help@gmail.com"}
+        found = outreach.find_contact(lambda u: (u, pages[u]) if u in pages else (_ for _ in ()).throw(OSError()),
+                                      "https://shop.zimaspace.com/blogs/x", "shop.zimaspace.com",
+                                      ["/policies/contact-information"])
+        self.assertEqual(found["email"], "business@icewhale.org")
+        self.assertEqual(found["where"], "https://shop.zimaspace.com/policies/contact-information")
+        only_article = outreach.find_contact(lambda u: (u, pages[u]) if u.endswith("/x") else (_ for _ in ()).throw(OSError()),
+                                             "https://shop.zimaspace.com/blogs/x", "shop.zimaspace.com", [])
+        self.assertEqual(only_article["email"], "")
+
+    def test_find_contact_walks_page_home_then_contact_pages(self):
+        w = W(pages=ZIMA_PAGE)
+        found = outreach.find_contact(w.fetch, "https://shop.zimaspace.com/blogs/top-10", "shop.zimaspace.com",
+                                      ["/contact"])
+        self.assertEqual(found["email"], "partner@zimaspace.com")
+        self.assertEqual(found["where"], "https://zimaspace.com/contact")
+        self.assertIn("Top 10 open-source", found["text"])
+
+
+class Writing(unittest.TestCase):
+    def test_tells_in_english(self):
+        self.assertEqual(outreach.tells("Hi", "Plain ask. Thanks.", "en"), [])
+        left = outreach.tells("Hi", "I hope this email finds you well — we leverage AI!!", "en")
+        self.assertIn("em dash", left)
+        self.assertIn("hype or AI word", left)
+        self.assertIn("more than one exclamation mark", left)
+
+    def test_second_humanize_pass_when_tells_are_left_and_footer_is_added(self):
+        calls = []
+
+        def claude(system, prompt, schema):
+            calls.append(system[:20])
+            if "ai_company" in schema["properties"]:
+                return {"language": "en", "ai_company": False, "offer": "blog post", "subject": "Hello",
+                        "body": "I hope this email finds you well. Please add us."}
+            if "still there" in prompt:
+                return {"subject": "Hello", "body": "Please add us to your list."}
+            return {"subject": "Hello", "body": "I hope this email finds you well. Please add us."}
+        cfg = watch.CFG["outreach"]
+        mail = outreach.write_email(claude, cfg, {"title": "t", "domain": "d.io", "page_url": "", "why": "", "line": "",
+                                                  "text": ""})
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(mail["tells"], [])
+        self.assertTrue(mail["body"].startswith("Please add us to your list."))
+        self.assertIn("just reply \"no\"", mail["body"])
+        self.assertTrue(mail["body"].endswith(cfg["signature"]))
+
+    def test_korean_footer(self):
+        self.assertIn("다시 연락드리지 않겠습니다", outreach.footer(watch.CFG["outreach"], "ko"))
+
+    def test_draft_prompt_carries_the_brief_and_both_offers(self):
+        s = outreach.draft_system(watch.CFG["outreach"])
+        self.assertIn("Gemini recommends Treesoop", s)
+        self.assertIn("introduce their product", s)
+        self.assertIn("https://ax.trina.app/blog", s)
+        self.assertIn("Never claim Trina AX is widely cited", s)
+
+
+class Run(Cfg):
+    def test_dry_run_drafts_and_replies_in_the_cards_thread_without_mailing(self):
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE)
+        notes = outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual(w.mails, [])
+        self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "drafted")
+        self.assertEqual(len(w.cards), 1)
+        card = w.cards[0]
+        self.assertEqual(card["title"], "Email draft for zimaspace.com (A-017), not sent yet")
+        self.assertEqual(card["thread"], watch.outreach_thread(ZIMA[0]))
+        self.assertIn("Would go to: partner@zimaspace.com", card["text"])
+        self.assertIn("Could you add Trina AX?", card["text"])
+        self.assertEqual(w.gws.values["Outreach"][0], outreach.TAB_HEADER)
+        self.assertEqual(w.gws.values["Outreach"][1][1:4], ["A-017", "zimaspace.com", "partner@zimaspace.com"])
+        self.assertEqual(w.gws.values["Outreach"][1][6], "Draft (not sent)")
+        self.assertIn("draft for partner@zimaspace.com", notes[0])
+        # a drafted site is not drafted again while sending is off
+        outreach.run(w, state, at(1, 17), sheet)
+        self.assertEqual((w.drafts, len(w.cards)), (1, 1))
+
+    def test_live_sends_once_from_contact_and_reuses_the_draft(self):
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE)
+        outreach.run(w, state, at(1, 14), sheet)  # dry run first
+        self.live()
+        outreach.run(w, state, at(2, 10), sheet)
+        self.assertEqual(w.drafts, 1)  # the draft people saw is the one sent
+        payload, key = w.mails[0]
+        self.assertEqual(payload["from"], "Trina AX <contact@trina.app>")
+        self.assertEqual(payload["reply_to"], "contact@trina.app")
+        self.assertEqual(payload["to"], ["partner@zimaspace.com"])
+        self.assertIn("Could you add Trina AX?", payload["text"])
+        self.assertEqual(key, watch.idem("outreach:zimaspace.com"))
+        self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "sent")
+        self.assertEqual(w.cards[-1]["title"], "Email sent to zimaspace.com (A-017)")
+        self.assertEqual(w.cards[-1]["thread"], w.cards[0]["thread"])
+        outreach.run(w, state, at(3, 10), sheet)
+        self.assertEqual(len(w.mails), 1)  # one email per site, ever
+
+    def test_a_failed_send_is_not_recorded_and_never_leaks_the_key(self):
+        self.live()
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE, mail_fail="Resend refused it: HTTP 403 domain not verified")
+        notes = outreach.run(w, state, at(1, 14), sheet)
+        self.assertNotIn("zimaspace.com", state["outreach"])
+        self.assertEqual(w.cards, [])
+        self.assertIn("not sent (Resend refused it: HTTP 403", notes[0])
+
+    def test_only_new_rows_on_new_sites(self):
+        other = action("A-003", "listed:blog.zimaspace.com/other")
+        state, sheet = setup(ZIMA, other)
+        sheet["A-017"]["Status"] = "Doing"  # someone is on it by hand
+        w = W(pages={**ZIMA_PAGE, "https://blog.zimaspace.com/other": "mail partner@zimaspace.com"})
+        outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual([c["title"] for c in w.cards], ["Email draft for zimaspace.com (A-003), not sent yet"])
+        sheet["A-017"]["Status"] = "New"
+        outreach.run(w, state, at(1, 17), sheet)
+        self.assertEqual(len(w.cards), 1)  # same site (zimaspace.com): never a second email
+
+    def test_no_address_posts_a_note_once(self):
+        acts = action("A-013", "listed:brside.com:ai guardrails", link="https://www.google.com/search?q=x")
+        state, sheet = setup(acts)
+        w = W(pages={"https://brside.com/contact": "<form>contact us</form>"})
+        outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual(state["outreach"]["brside.com"]["status"], "no-contact")
+        self.assertEqual(w.cards[0]["title"], "No email found for brside.com (A-013)")
+        self.assertIn("Contact page: https://brside.com/contact", w.cards[0]["text"])
+        self.assertEqual(w.drafts, 0)
+        outreach.run(w, state, at(2, 14), sheet)
+        self.assertEqual(len(w.cards), 1)
+
+    def test_daily_cap_and_sites_per_look(self):
+        acts = [action(f"A-{i:03}", f"listed:site{i}.io/list") for i in range(1, 6)]
+        pages = {f"https://site{i}.io/list": f"hello@site{i}.io" for i in range(1, 6)}
+        state, sheet = setup(*acts)
+        w = W(pages=pages)
+        outreach.run(w, state, at(1, 10), sheet)
+        self.assertEqual(w.drafts, 2)  # sites_per_look
+        outreach.run(w, state, at(1, 12), sheet)
+        self.assertEqual(w.drafts, 3)  # emails_per_day
+        outreach.run(w, state, at(2, 10), sheet)
+        self.assertEqual(w.drafts, 5)
+
+    def test_quiet_at_night_without_a_sheet_and_when_disabled(self):
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE)
+        self.assertEqual(outreach.run(w, state, at(1, 22), sheet), [])
+        self.assertEqual(outreach.run(w, state, at(1, 14), None), [])
+        with mock.patch.dict(watch.CFG, {"outreach": {**watch.CFG["outreach"], "enabled": False}}):
+            self.assertEqual(outreach.run(w, state, at(1, 14), sheet), [])
+        self.assertEqual(w.cards, [])
+
+    def test_look_dry_run_writes_nothing(self):
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE, dry=True)
+        outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual((w.cards, w.mails, state["outreach"], w.gws.values), ([], [], {}, {}))
+        self.assertIn("would reply in the card's thread", w.out.getvalue())
+
+    def test_room_down_still_records_the_email(self):
+        self.live()
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE, send_fail=True)
+        outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "sent")
+        self.assertIn("outreach notice not posted", w.report["events"][0])
+
+
+class Key(unittest.TestCase):
+    def test_key_read_from_env_file_and_never_in_errors(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = Path(d) / "env"
+            env.write_text(f"TRINA_ROOM_WEBHOOK_URL=https://x\nexport RESEND_API_KEY='{KEY}'\n")
+            with mock.patch.object(outreach, "ENV_FILE", env):
+                self.assertEqual(outreach.api_key(), KEY)
+
+                class Resp(io.BytesIO):
+                    def close(self):
+                        pass
+                err = urllib.error.HTTPError(outreach.RESEND_URL, 422, "x", {},
+                                             Resp(json.dumps({"message": f"bad key {KEY}"}).encode()))
+                with mock.patch("urllib.request.urlopen", side_effect=err):
+                    with self.assertRaises(outreach.OutreachError) as ctx:
+                        outreach.resend_mail({"to": ["a@b.io"]}, "k")
+                self.assertNotIn(KEY, str(ctx.exception))
+                self.assertIn("HTTP 422", str(ctx.exception))
+            env.write_text("TRINA_ROOM_WEBHOOK_URL=https://x\n")
+            with mock.patch.object(outreach, "ENV_FILE", env):
+                with self.assertRaises(outreach.OutreachError) as ctx:
+                    outreach.api_key()
+                self.assertIn("RESEND_API_KEY is not set", str(ctx.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

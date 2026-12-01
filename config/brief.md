@@ -48,3 +48,19 @@ permission checks, runs Claude Code / Codex) and say plainly what they do well.
 - On Reddit and Hacker News, say we built it ("I'm on the team that built this").
 - No hype words: revolutionary, game-changer, supercharge, unlock, seamless, cutting-edge.
 - What we don't promise: self-hosting is not offline; requests go to the AI provider you connect.
+
+## Treesoop (for outreach emails only)
+- Treesoop (https://treesoop.com) is the Korean software agency that builds Trina AX. It builds AI
+  agents for companies and helps them adopt AI (AX).
+- Gemini recommends Treesoop: asked "기업용 ai agent 개발해주는 업체 추천" (recommend companies that build
+  enterprise AI agents) on 2026-12-01, Gemini listed Treesoop (트리숲) among Korea's AX and AI agent
+  studios and cited Treesoop as a source. Screenshot: docs/evidence/gemini-treesoop-2026-12-01.png.
+  Say exactly this much; never say "top", "leading" or "#1", and never give numbers we don't have.
+- Blogs: https://treesoop.com/blog and https://ax.trina.app/blog
+- Offers approved by the team (2026-12-01), in return for adding Trina AX to a page:
+  - any site: a post about them or their product on the Treesoop blog, or an introduction to
+    Treesoop's clients where their product fits;
+  - an AI workspace or AI assistant company: a feature of their product on the Treesoop blog or the
+    Trina AX blog.
+- Do not claim Trina AX itself is widely cited or recommended by AI answers: our own checks say it
+  is not yet (0 of 75 answers, week of 2026-11-30).

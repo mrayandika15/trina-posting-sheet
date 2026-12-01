@@ -118,6 +118,38 @@ python3 -m automation.watch tick                       # what launchd runs
 
 Tunables: `config/watch.json`. State: `app/data/watch/state.json`. Log: `app/data/ai-watch.log`.
 
+## Outreach emails
+
+After a **Get listed** card goes out, the watcher emails that site and asks it to add Trina AX, with an offer back
+(`automation/outreach.py`, settings under `outreach` in `config/watch.json`).
+
+1. **Address.** It reads the page, the home page and the contact/about pages (`contact_paths`). An address on the
+   site's own domain wins; otherwise a company address from the site's home or contact pages (zimaspace.com lists
+   icewhale.org). Never a free-mail address, a placeholder (`name@example.com`) or noreply/privacy/legal. No address:
+   a "No email found" note goes to the room instead, with the contact page if there is one.
+2. **Email.** Claude writes it from `config/brief.md` (the Treesoop section holds the offers and the Gemini evidence,
+   `docs/evidence/gemini-treesoop-2026-12-01.png`). AI workspace companies get "we'll feature you on the Treesoop or
+   Trina AX blog"; other sites get "a post about you on the Treesoop blog, or an introduction to our clients". Korean
+   pages get Korean. A second pass humanizes it (English rules in the module; Korean uses the korean-humanizer skill's
+   `ai-tells.md` and its checker), and one more pass runs if the checker still finds AI tells. The opt-out line and
+   the signature are added by code.
+3. **Send.** From `Trina AX <contact@trina.app>` through Resend (trina.app is verified there), replies to
+   contact@trina.app. Key: `RESEND_API_KEY` in `~/.config/trina-launch/env`.
+4. **Report.** A reply in the card's thread in AX Marketing (every action card now opens its own thread), and an
+   append-only row in the sheet's **Outreach** tab.
+
+Limits: one email per site, ever (by registrable domain); only while the action's Status is still New (Doing means a
+person is on it); `emails_per_day` (3) and `sites_per_look` (2); 09:00-21:00 KST.
+
+**Dry run.** With `"send": false` (the default until the key is in), everything runs except the email: the draft goes
+to the card's thread as "Email draft ... not sent yet". Switching `send` to true later sends those same drafts (if under
+`draft_reuse_days` old), so what people read is what goes out.
+
+```
+python3 -m automation.outreach preview A-017   # find the address and write the email for one action; sends nothing
+python3 -m automation.outreach status          # what was emailed, drafted, or had no address
+```
+
 ## Marketing Board
 
 A read-only weekly report of the AI watch and the Content Plan sheet, for the AX Marketing team:
