@@ -328,8 +328,8 @@ person singular ("I", "저는"), plain text, no markdown:
 5. One short closing line that makes a reply easy (a yes/no question). Nothing after it.
 Under {cfg['max_words'] - 30} words with the blurb. Subject: under 8 words, names their page or product, reads like a
 person's subject line, not a campaign. No sign-off or signature (added after you). No hype words, no em dashes, no
-exclamation marks, no "I hope this finds you well", no "partnership opportunity". Never claim Trina AX is widely cited
-or recommended by AI."""
+exclamation marks, no "I hope this finds you well", no "partnership opportunity". Never promise them traffic, readers
+or results; give the numbers and let them judge. Never claim Trina AX is widely cited or recommended by AI."""
 
 
 def ko_skill() -> Optional[Path]:
