@@ -197,7 +197,7 @@ class Writing(unittest.TestCase):
                                                   "text": ""})
         self.assertEqual(len(calls), 3)
         self.assertEqual(mail["tells"], [])
-        self.assertTrue(mail["body"].startswith("Please add us to your list."))
+        self.assertTrue(mail["body"].startswith("Hi there,\n\nPlease add us to your list."))
         self.assertIn("I won't follow up", mail["body"])
         self.assertTrue(mail["body"].endswith(cfg["signature"]))
 
