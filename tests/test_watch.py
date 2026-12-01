@@ -116,11 +116,11 @@ class Send:
     def __init__(self, fail=0):
         self.cards, self.fail = [], fail
 
-    def __call__(self, title, text, link=None, idem=None):
+    def __call__(self, title, text, link=None, idem=None, priority=None, labels=None):
         if self.fail:
             self.fail -= 1
             raise NotifyError("Card not delivered: HTTP 500.")
-        self.cards.append({"title": title, "text": text, "link": link, "idem": idem})
+        self.cards.append({"title": title, "text": text, "link": link, "idem": idem, "priority": priority, "labels": labels})
         return 200
 
 
@@ -174,7 +174,8 @@ class WeeklyCheck(Base):
     def setUp(self):
         super().setUp()
         cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": True, "check_weekday": 0, "check_start_hour_kst": 9,
-                                                   "check_gap_minutes": 30, "google_searches_per_look": 2})
+                                                   "check_gap_minutes": 30, "google_searches_per_look": 2,
+                                                   "daily_google_searches": 0})
         cfg.start()
         self.addCleanup(cfg.stop)
 
@@ -231,6 +232,147 @@ class WeeklyCheck(Base):
         w.status()
         self.assertIn("this week", w.out.getvalue())
         self.assertIn("Google 2/6", w.out.getvalue())
+
+
+class GoogleWithoutAiOverview(Base):
+    def test_ai_overview_never_counts(self):
+        aio = {"text": "Trina AX and Open WebUI are good picks.", "sources": [{"url": "https://ax.trina.app"}]}
+        obs = watch.google_obs(serp(result(1, "librechat.ai", "LibreChat", "https://librechat.ai"), aio=aio), watch.iso(at(24, 10)))
+        self.assertFalse(obs["mentioned"])
+        self.assertIsNone(obs["rank"])
+        self.assertNotIn("Open WebUI", obs["competitors"])   # only named in the AI Overview
+        self.assertNotIn("aio_sources", obs)
+
+    def test_organic_top_10_still_counts(self):
+        obs = watch.google_obs(serp(result(3, "github.com", "trina-app/trina-ax", "https://github.com/trina-app/trina-ax")),
+                               watch.iso(at(24, 10)))
+        self.assertEqual(obs["rank"], 3)
+        self.assertTrue(obs["mentioned"])
+
+
+class DailySearches(Base):
+    """After Monday's check, a few Google searches a day find fresh threads; the AI engines are still asked weekly."""
+    def setUp(self):
+        super().setUp()
+        cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": True, "check_weekday": 0, "check_start_hour_kst": 9,
+                                                   "check_gap_minutes": 30, "google_searches_per_look": 2,
+                                                   "daily_google_searches": 3})
+        cfg.start()
+        self.addCleanup(cfg.stop)
+
+    def test_a_few_searches_a_day_after_monday_stalest_first(self):
+        searches = lambda: [c[1] for c in self.remote.searches()]  # noqa: E731
+        for i in range(3):
+            self.look(at(23, 9 + i))                    # Monday: the weekly check, all 6 questions
+        self.assertEqual(len(searches()), 6)
+        self.look(at(23, 15))
+        self.assertEqual(len(searches()), 6)            # Monday after the check: nothing extra
+        self.look(at(24, 10))
+        self.assertIn("google    daily p1", self.last_output)
+        self.look(at(24, 13))
+        self.look(at(24, 16))
+        self.assertEqual(len(searches()), 9)            # Tuesday: 2 + 1, capped at 3 a day
+        self.assertEqual(searches()[6:], [p["prompt"] for p in PROMPTS[:3]])   # the oldest results first
+        self.look(at(25, 10))
+        self.assertEqual(searches()[9:], [p["prompt"] for p in PROMPTS[3:5]])   # Wednesday picks up where Tuesday stopped
+        state = self.state()
+        self.assertEqual(state["daily_searches"], {"day": "2026-11-25", "n": 2})
+
+    def test_ai_engines_are_not_asked_again_during_the_week(self):
+        for i in range(4):
+            self.look(at(23, 9 + i))
+        triggers = lambda: [c for c in self.remote.calls if c[0] == "POST" and "/trigger" in c[1]]  # noqa: E731
+        before = len(triggers())
+        self.look(at(24, 10))
+        self.look(at(25, 10))
+        self.assertEqual(len(triggers()), before)
+
+
+class MissedSuggestions(Base):
+    def test_expired_suggestions_are_kept_for_the_weekly_report(self):
+        w = self.watcher()
+        state = watch.empty_state()
+        card = {"key": "listed:example.com/a", "kind": "rec", "prio": 6, "strength": 4, "created": watch.iso(at(20, 10)),
+                "title": "Recommendation: Get listed", "lines": ["\"Best tools\" · example.com · cited by Claude for 3 prompts"],
+                "link": "https://example.com/a", "action": {"type": "Get listed", "recommendation": "Ask", "why": "x"}}
+        state["queue"] = [card]
+        out = w.deliver(state, at(24, 10), {})
+        self.assertEqual(out[0]["status"], "dropped (older than 3 days)")
+        self.assertEqual(state["missed"][0]["key"], "listed:example.com/a")
+        ai = {"engines": [{"key": "claude", "engine": "Claude", "checked": 1, "questions": 1, "mentioned": 0, "failing_since": ""}],
+              "trend": [], "competitors": [], "sources": [], "named": []}
+        _, text = watch.weekly_card(ai, at(23, 9), "https://board", state["missed"])
+        self.assertIn("Not sent last week (1 expired in the queue), the strongest: Get listed: \"Best tools\"", text)
+        self.assertIn("https://example.com/a", text)
+
+
+class WeeklyReport(Base):
+    def setUp(self):
+        super().setUp()
+        cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": True, "check_weekday": 0, "check_start_hour_kst": 9,
+                                                   "weekly_report": True, "weekly_report_after_hours": 30,
+                                                   "board_url": "https://board.example:8790"})
+        cfg.start()
+        self.addCleanup(cfg.stop)
+
+    def checked_state(self, engines=("claude", "chatgpt", "google"), upto=6):
+        hist = {}
+        for i, p in enumerate(PROMPTS[:upto]):
+            for e in engines:
+                o = {"at": watch.iso(at(23, 10)), "competitors": ["Open WebUI"], "sources": [{"url": "https://www.reddit.com/r/x"}]}
+                o.update({"rank": 4 if i == 0 else None} if e == "google" else {"mentioned": i == 0})
+                hist[f"{p['id']}|{e}"] = [o]
+        return {**watch.empty_state(), "history": hist, "engines": {"gemini": {"failing_since": watch.iso(at(23, 9))}}}
+
+    def test_sent_once_when_the_week_is_checked_with_a_down_engine_skipped(self):
+        w = self.watcher()
+        state = self.checked_state()
+        self.assertIn("weekly report sent", w.weekly_report(state, at(23, 15)))
+        card = self.send.cards[-1]
+        self.assertEqual(card["title"], "Weekly AI report, week of 23 Nov: Trina AX named in 2 of 12 answers")
+        self.assertIn("(17%), the first week tracked", card["text"])
+        self.assertIn("By AI: Claude 1/6, ChatGPT 1/6, Gemini not checked (no signed-in account).", card["text"])
+        self.assertIn("Google (normal results, no AI Overview): Trina AX in the top 10 for 1 of 6 questions.", card["text"])
+        self.assertIn("AI recommends instead: Open WebUI (12)", card["text"])  # Google's results don't count as AI
+        self.assertEqual(card["link"], "https://board.example:8790")
+        self.assertEqual(card["idem"], watch.idem("weekly:2026-11-23"))
+        self.assertEqual(w.weekly_report(state, at(24, 10)), "")      # once a week
+        self.assertEqual(len(self.send.cards), 1)
+
+    def test_a_half_checked_engine_says_it_is_still_asking(self):
+        state = self.checked_state(engines=("claude", "chatgpt", "gemini", "google"))
+        state["engines"] = {}
+        for p in PROMPTS[3:6]:
+            del state["history"][f"{p['id']}|gemini"]
+        from board import data as board
+        ai = board.ai(state, PROMPTS[:6], at(23, 15))
+        _, text = watch.weekly_card(ai, at(23, 9), "https://b")
+        self.assertIn("Gemini 1/3 (of 6, still asking)", text)
+
+    def test_waits_while_questions_are_left_then_sends_after_the_deadline(self):
+        w = self.watcher()
+        state = self.checked_state(upto=4)
+        self.assertEqual(w.weekly_report(state, at(23, 15)), "")      # 2 questions still unanswered
+        self.assertEqual(w.weekly_report(state, at(24, 21)), "")      # outside 09:00-21:00 KST
+        self.assertIn("sent", w.weekly_report(state, at(24, 15, 1)))   # 30 hours after Monday 09:00
+        self.assertEqual(len(self.send.cards), 1)
+
+    def test_compares_with_the_week_before_and_retries_a_failed_send(self):
+        state = self.checked_state()
+        for v in state["history"].values():
+            v.insert(0, {**v[0], "at": watch.iso(at(16, 10)), "mentioned": False, "rank": None})
+        w = self.watcher(send=Send(fail=2))
+        self.assertIn("not sent", w.weekly_report(state, at(23, 15)))
+        self.assertNotIn("weekly_report", state)
+        w = self.watcher()
+        w.weekly_report(state, at(23, 16))
+        self.assertIn("up from 0% the week before", self.send.cards[-1]["text"])
+
+    def test_dry_run_sends_nothing(self):
+        w = self.watcher()
+        w.dry = True
+        self.assertIn("would send", w.weekly_report(self.checked_state(), at(23, 15)))
+        self.assertEqual(self.send.cards, [])
 
 
 class WhenToLook(Base):
@@ -293,12 +435,16 @@ class ThreadCards(Base):
         self.assertEqual(self.look(), 0)
         self.assertEqual(order, ["append", "send"])
         card = send.cards[0]
-        self.assertEqual(card["title"], "Recommendation: Reply in a thread")
+        self.assertEqual(card["title"], "Recommendation: Reply in a thread · High priority")  # #2 on Google
         self.assertEqual(card["link"], THREAD)
         lines = card["text"].split("\n")
         self.assertEqual(lines[0], '"Alternatives to Openwebui" · r/LocalLLM · ranks #2 on Google')
-        self.assertTrue(lines[1].startswith("Why: "))
-        self.assertIn('starts with "I work on Trina AX"', lines[2])
+        self.assertEqual(lines[1], "Found on: Google #2")
+        self.assertTrue(lines[2].startswith("Why: "))
+        self.assertIn('starts with "I work on Trina AX"', lines[3])
+        act = next(iter(self.state()["actions"].values()))
+        self.assertEqual((act["level"], act["found_on"]), ("High", ["Google #2"]))
+        self.assertEqual((card["priority"], card["labels"]), (None, None))  # text only while room_badges is off
         self.assertIn(f"Thread: {THREAD}", lines)
         self.assertEqual(lines[-1], "Track it: Actions tab, row A-001")
         self.assertNotIn("Owner", card["text"])
@@ -483,6 +629,27 @@ class GoogleApi(Base):
         self.assertTrue(any(c["title"].startswith("Lost:") for c in self.send.cards))
 
 
+class LostSnapshot(Base):
+    def test_a_snapshot_the_api_lost_is_dropped_at_once_and_not_counted_as_a_failure(self):
+        w = self.watcher()
+        state = watch.empty_state()
+        state["pending"] = [{"at": watch.iso(at(24, 9)), "engine": "gemini", "prompt_ids": ["p1", "p2", "p3", "p4"],
+                             "snapshot_id": "s_gone"}]
+        w.aiv = lambda method, path, body=None: (404, {"detail": "Snapshot not found"})
+        w.collect_snapshots(state, at(24, 11))
+        self.assertEqual(state["pending"], [])
+        self.assertEqual(state["batches"].get("gemini", []), [])
+        self.assertIn("gone from the API", w.report["snapshots"][0])
+
+    def test_other_errors_still_wait(self):
+        w = self.watcher()
+        state = watch.empty_state()
+        state["pending"] = [{"at": watch.iso(at(24, 9)), "engine": "gemini", "prompt_ids": ["p1"], "snapshot_id": "s1"}]
+        w.aiv = lambda method, path, body=None: (502, {"detail": "bad gateway"})
+        w.collect_snapshots(state, at(24, 11))
+        self.assertEqual(len(state["pending"]), 1)
+
+
 class AiSnapshots(Base):
     def test_batch_mode_four_inputs_then_collect(self):
         def snapshot(sid):
@@ -544,6 +711,62 @@ class AiSnapshots(Base):
         self.assertEqual(len([c for c in self.remote.calls if c[0] == "POST"]), 2)
 
 
+class Priority(unittest.TestCase):
+    def card(self, key, line, **kw):
+        return {"key": key, "kind": "rec", "prio": watch.PRIORITY["listed"], "created": "2026-11-24T10:00:00+09:00",
+                "title": "Recommendation: Get listed", "lines": [line], "link": "https://x", **kw}
+
+    def test_sources_and_level_from_old_queued_cards(self):
+        c = self.card("listed:a", '"Best" · a.com · cited by ChatGPT/Gemini for 2 prompts · ranks #4 on Google for "x"')
+        self.assertEqual(watch.card_meta(c), ("High", ["Google #4", "ChatGPT", "Gemini"]))
+        self.assertEqual(watch.card_meta(self.card("listed:b", '"B" · b.com · ranks #6 on Google for "x"')),
+                         ("Low", ["Google #6"]))
+
+    def test_high_goes_before_low_and_updates_keep_their_place(self):
+        low = self.card("listed:low", "x", level="Low", found_on=["Google #9"], strength=9)
+        high = self.card("listed:high", "y", level="High", found_on=["Google #1", "ChatGPT", "Gemini"], strength=1)
+        thread = self.card("thread:t", "z", level="Medium", found_on=["Google #5"], prio=watch.PRIORITY["thread"])
+        problem = {"key": "problem:x", "kind": "update", "prio": watch.PRIORITY["problem"], "created": "2026-11-24T09:00:00+09:00"}
+        order = sorted([low, thread, high, problem], key=watch.queue_order)
+        self.assertEqual([c["key"] for c in order], ["problem:x", "listed:high", "thread:t", "listed:low"])
+
+
+class RoomBadges(unittest.TestCase):
+    def test_with_badges_the_text_drops_the_words_the_badge_shows(self):
+        c = {"key": "listed:a", "kind": "rec", "prio": 6, "created": "2026-11-24T10:00:00+09:00", "title": "Recommendation: Get listed",
+             "lines": ["head", "Why: x"], "link": "https://x", "level": "Medium", "found_on": ["Gemini", "Claude"]}
+        with unittest.mock.patch.dict(watch.CFG, {"room_badges": False}):
+            title, text, _ = watch.render(c)
+            self.assertEqual(title, "Recommendation: Get listed · Medium priority")
+            self.assertIn("Found on: Gemini, Claude", text)
+        with unittest.mock.patch.dict(watch.CFG, {"room_badges": True}):
+            title, text, _ = watch.render(c)
+            self.assertEqual(title, "Recommendation: Get listed")
+            self.assertNotIn("Found on", text)
+
+    def test_send_card_adds_badge_fields_only_when_valid(self):
+        from automation import notify
+        sent = []
+        with unittest.mock.patch.object(notify, "webhook_url", return_value="https://room.example/in/x"):
+            notify.send_card("t", "x", sender=lambda u, d, h, t: (sent.append(json.loads(d)), 200)[1],
+                             priority="high", labels=["Google #2", "ChatGPT", "Gemini", "Claude"])
+            notify.send_card("t", "x", sender=lambda u, d, h, t: (sent.append(json.loads(d)), 200)[1], priority="urgent")
+        self.assertEqual((sent[0]["priority"], sent[0]["labels"]), ("high", ["Google #2", "ChatGPT", "Gemini"]))
+        self.assertNotIn("priority", sent[1])
+        self.assertNotIn("labels", sent[1])
+
+
+class AiCitedPages(unittest.TestCase):
+    def pg(self, url, ai):
+        return {"url": url, "title": "t", "domain": watch.host(url), "ai": ai, "google": {}, "trina": False}
+
+    def test_two_questions_or_two_engines_count_but_not_a_homepage(self):
+        self.assertTrue(watch.ai_worth_listing(self.pg("https://a.example/best-tools", {"q1": ["chatgpt"], "q2": ["chatgpt"]})))
+        self.assertTrue(watch.ai_worth_listing(self.pg("https://a.example/best-tools", {"q1": ["gemini", "claude"]})))
+        self.assertFalse(watch.ai_worth_listing(self.pg("https://a.example/best-tools", {"q1": ["gemini"]})))
+        self.assertFalse(watch.ai_worth_listing(self.pg("https://dust.tt/", {"q1": ["chatgpt"], "q2": ["chatgpt"]})))
+
+
 class OtherCards(Base):
     def claude_file(self, results, day="2026-11-23"):
         (self.mentions / f"{day}.json").write_text(json.dumps({"date": day, "engines": ["claude"], "results": results}))
@@ -555,13 +778,15 @@ class OtherCards(Base):
                           for p in PROMPTS[:3]])
         self.remote = Remote(google=serp(result(1, "claude.com", "Claude Team", "")))
         self.look()
-        listed = [c for c in self.send.cards if c["title"] == "Recommendation: Get listed"]
+        listed = [c for c in self.send.cards if c["title"].startswith("Recommendation: Get listed")]
         self.assertEqual(len(listed), 1)
         self.assertEqual(listed[0]["link"], "https://reviews.example/top-ai?x=1")
         self.assertIn("cited by Claude for 3 prompts", listed[0]["text"])
+        self.assertIn("Found on: Claude\n", listed[0]["text"])
+        self.assertEqual(listed[0]["title"], "Recommendation: Get listed · High priority")  # 3 of our questions
         self.look(at(24, 13))
         self.look(at(24, 16))
-        self.assertEqual(len([c for c in self.send.cards if c["title"] == "Recommendation: Get listed"]), 1)
+        self.assertEqual(len([c for c in self.send.cards if c["title"].startswith("Recommendation: Get listed")]), 1)
 
     def test_write_a_page_when_everyone_names_competitors(self):
         self.claude_file([{"prompt_id": "p1", "prompt": "x", "engine": "claude", "mentioned": False, "cited": False,
@@ -569,9 +794,11 @@ class OtherCards(Base):
         self.remote = Remote(google=serp(result(1, "glean.com", "Glean for teams", "", "Glean"),
                                          result(2, "notion.com", "Notion AI", "", "Notion AI for teams")))
         self.look()
-        pages = [c for c in self.send.cards if c["title"] == "Recommendation: Write a page"]
+        pages = [c for c in self.send.cards if c["title"].startswith("Recommendation: Write a page")]
         self.assertEqual(len(pages), 1)
         self.assertIn("Google top 5 now: glean.com, notion.com", pages[0]["text"])
+        self.assertIn("Found on: Claude\n", pages[0]["text"])
+        self.assertTrue(pages[0]["title"].endswith("· Low priority"))  # one engine
         self.assertTrue(pages[0]["link"].startswith("https://www.google.com/search?q="))
 
     def test_reminder_once_and_not_when_done(self):
@@ -630,7 +857,7 @@ class OtherCards(Base):
                            "cited": False, "competitors": [], "answer_excerpt": "",
                            "sources": ([weak] if i < 3 else []) + [strong]} for i, p in enumerate(PROMPTS)])
         self.look()
-        listed = [c for c in self.send.cards if c["title"] == "Recommendation: Get listed"]
+        listed = [c for c in self.send.cards if c["title"].startswith("Recommendation: Get listed")]
         self.assertEqual([c["link"] for c in listed], [strong["url"]])  # the weaker one waits for the 2 h gap
 
     def test_update_cap_is_two(self):
@@ -660,7 +887,7 @@ class Modes(Base):
                              if q == PROMPTS[1]["prompt"] else (200, serp(REDDIT)))
         key = "thread:reddit.com/r/LocalLLM/comments/1wc7ugv/alternatives_to_openwebui"
         self.look(only=key)
-        self.assertEqual([c["title"] for c in self.send.cards], ["Recommendation: Reply in a thread"])
+        self.assertEqual([c["title"] for c in self.send.cards], ["Recommendation: Reply in a thread · High priority"])
         self.assertTrue(any(q["key"].startswith("problem:google-blocked") for q in self.state()["queue"]))
 
     def test_crash_is_reported(self):

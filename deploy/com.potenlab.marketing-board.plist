@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>GOOGLE_WORKSPACE_CLI_CONFIG_DIR</key>
+		<string>/Users/potenlab/.config/gws-claude-dralaseo</string>
+		<key>GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND</key>
+		<string>file</string>
+		<key>PATH</key>
+		<string>/Users/potenlab/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+		<key>PYTHONDONTWRITEBYTECODE</key>
+		<string>1</string>
+	</dict>
+	<key>Label</key>
+	<string>com.potenlab.marketing-board</string>
+	<!-- Read-only board on 127.0.0.1:8791. Tailscale serves it on the tailnet at https://potenlab-macbookpro.tail38376d.ts.net:8790 -->
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/python3</string>
+		<string>-m</string>
+		<string>board.server</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>StandardErrorPath</key>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/marketing-board.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet/app/data/marketing-board.log</string>
+	<key>WorkingDirectory</key>
+	<string>/Users/potenlab/potenlab/trina-posting-sheet</string>
+</dict>
+</plist>

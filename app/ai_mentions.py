@@ -8,7 +8,8 @@ per answer, whether Trina AX is mentioned or cited and which competitors appear.
     python3 app/ai_mentions.py summary
 
 Engines:
-  claude      always; runs the local `claude` CLI with WebSearch only.
+  claude      always; runs the local `claude` CLI with WebSearch only, isolated so it sees nothing of ours
+              (see CLEAN_FLAGS and CLAUDE_ACCOUNTS).
   chatgpt     needs AIV_TOKEN (internal AI Visibility API, browser automation).
   gemini      needs AIV_TOKEN (same API).
   perplexity  needs PERPLEXITY_API_KEY (api.perplexity.ai, model "sonar").
@@ -24,6 +25,7 @@ import shlex
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -39,6 +41,21 @@ DATA_DIR = ROOT / "app" / "data" / "ai-mentions"
 # How to start Claude Code. Scheduled jobs set CLAUDE_CMD="cswap run --auto --or-default --" because the
 # plain `claude` login can expire; cswap picks a logged-in account (the same thing the shell alias does).
 CLAUDE_CMD = shlex.split(os.environ.get("CLAUDE_CMD", "claude"))
+# The answers must come from a Claude that knows nothing about us. Run inside our own Claude Code setup it read our
+# CLAUDE.md files and memory (they name Trina AX) and once answered "I haven't changed anything in this repo"
+# (2026-11-25). So every question runs with --safe-mode (no CLAUDE.md, memory, skills, plugins, hooks or MCP; the
+# subscription login still works), without the per-machine prompt sections, from an empty sandbox folder whose path
+# names nothing of ours (Claude can see its working directory).
+CLEAN_FLAGS = ["--safe-mode", "--exclude-dynamic-system-prompt-sections"]
+SANDBOX = Path(os.environ.get("CLAUDE_SANDBOX", "/Users/Shared/ai-sandbox"))
+# Scheduled runs ask Claude on main-server (CLAUDE_REMOTE, over ssh like the watcher's other checks), in that
+# machine's own empty sandbox, with its own Claude Code logins. CLAUDE_MODEL pins one model so weeks compare.
+CLAUDE_REMOTE = os.environ.get("CLAUDE_REMOTE", "")
+REMOTE_SANDBOX = os.environ.get("CLAUDE_REMOTE_SANDBOX", "/var/tmp/ai-sandbox")
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "")
+# The signed-in account's email is still visible to Claude, so scheduled runs name cswap accounts whose email has
+# nothing to do with Trina (never the trina.app ones), tried in order until one answers: CLAUDE_ACCOUNTS="4,6,7,1".
+CLAUDE_ACCOUNTS = [a.strip() for a in os.environ.get("CLAUDE_ACCOUNTS", "").split(",") if a.strip()]
 KST = timezone(timedelta(hours=9))
 
 US = "Trina AX"
@@ -148,13 +165,43 @@ def make_error(prompt: dict, engine: str, err: str) -> dict:
 
 # ---------------------------------------------------------------- engines
 
-def _claude_one(prompt: dict) -> dict:
-    cmd = [*CLAUDE_CMD, "-p", prompt["prompt"], "--tools", "WebSearch", "--allowedTools", "WebSearch",
-           "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
-           "--system-prompt", CLAUDE_SYSTEM, "--json-schema", json.dumps(CLAUDE_SCHEMA)]
+def claude_cmds() -> list:
+    """How to start Claude, in the order to try: one `cswap run <account>` per CLAUDE_ACCOUNTS, else CLAUDE_CMD."""
+    if CLAUDE_REMOTE:
+        return [["~/.local/bin/cswap", "run", a, "--"] for a in CLAUDE_ACCOUNTS] or [["~/.local/bin/claude"]]
+    return [["cswap", "run", a, "--"] for a in CLAUDE_ACCOUNTS] or [CLAUDE_CMD]
+
+
+def claude_command(base: list, prompt: dict) -> list:
+    args = ["-p", prompt["prompt"], *CLEAN_FLAGS, *(["--model", CLAUDE_MODEL] if CLAUDE_MODEL else []),
+            "--tools", "WebSearch", "--allowedTools", "WebSearch",
+            "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
+            "--system-prompt", CLAUDE_SYSTEM, "--json-schema", json.dumps(CLAUDE_SCHEMA)]
+    if not CLAUDE_REMOTE:
+        return [*base, *args]
+    # On main-server: create the sandbox, refuse to run if anything is in it, then start Claude from inside it.
+    # base[0] is "~/..." on purpose: the remote shell expands it; everything else is quoted.
+    box = shlex.quote(REMOTE_SANDBOX)
+    remote = (f"mkdir -p {box} && cd {box} && "
+              f"if [ -n \"$(ls -A)\" ]; then echo 'sandbox {REMOTE_SANDBOX} must stay empty' >&2; exit 3; fi && "
+              f"exec {base[0]} {shlex.join(base[1:] + args)} < /dev/null")
+    return ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", CLAUDE_REMOTE, remote]
+
+
+def _claude_one(prompt: dict, workdir: str = "") -> dict:
+    result = None
+    for base in claude_cmds():
+        result = _claude_try(base, prompt, workdir)
+        if not result.get("error"):
+            return result
+    return result
+
+
+def _claude_try(base: list, prompt: dict, workdir: str) -> dict:
+    cmd = claude_command(base, prompt)
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=CLAUDE_TIMEOUT,
-                           stdin=subprocess.DEVNULL, cwd=str(ROOT))
+                           stdin=subprocess.DEVNULL, cwd=workdir or tempfile.gettempdir())
     except subprocess.TimeoutExpired:
         return make_error(prompt, "claude", f"timed out after {CLAUDE_TIMEOUT}s")
     except FileNotFoundError:
@@ -169,9 +216,22 @@ def _claude_one(prompt: dict) -> dict:
     return make_result(prompt, "claude", so.get("answer", ""), so.get("sources") or [])
 
 
+def sandbox() -> str:
+    """The empty folder every Claude question runs in. Refuses to run from a folder with anything in it."""
+    SANDBOX.mkdir(parents=True, exist_ok=True)
+    left = [p.name for p in SANDBOX.iterdir() if p.name != ".DS_Store"]
+    if left:
+        raise RuntimeError(f"{SANDBOX} must stay empty (it is what Claude sees as its folder); found: {', '.join(left[:5])}")
+    return str(SANDBOX)
+
+
 def run_claude(prompts: list) -> list:
+    try:
+        workdir = "" if CLAUDE_REMOTE else sandbox()  # main-server checks its own sandbox
+    except (OSError, RuntimeError) as e:
+        return [make_error(p, "claude", f"sandbox: {e}") for p in prompts]
     with ThreadPoolExecutor(max_workers=CLAUDE_PARALLEL) as ex:
-        return list(ex.map(_claude_one, prompts))
+        return list(ex.map(lambda p: _claude_one(p, workdir), prompts))
 
 
 def _http_json(method: str, url: str, headers: dict, body=None, timeout: int = 60):

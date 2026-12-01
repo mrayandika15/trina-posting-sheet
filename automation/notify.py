@@ -111,7 +111,8 @@ def http_sender(url: str, data: bytes, headers: dict, timeout: int) -> int:
 
 
 def send_card(title: str, text: str, link: Optional[str] = None, thread: Optional[str] = None,
-              sender: Optional[Sender] = None, idem: Optional[str] = None) -> int:
+              sender: Optional[Sender] = None, idem: Optional[str] = None, priority: Optional[str] = None,
+              labels: Optional[list] = None) -> int:
     """Post one card and return the HTTP status. One retry on 5xx or a network error, under the same Idempotency-Key,
     so a retry after a lost answer cannot post twice. Raises NotifyError, which never contains the address."""
     url = webhook_url()
@@ -121,6 +122,11 @@ def send_card(title: str, text: str, link: Optional[str] = None, thread: Optiona
         payload["link"] = link
     if thread:
         payload["thread"] = _one_line(thread, 200)
+    # Trina AX shows these as a priority badge and label chips (trina-ax PR #836); an older server ignores them
+    if priority in ("high", "medium", "low"):
+        payload["priority"] = priority
+    if labels:
+        payload["labels"] = [_one_line(_scrub(str(x), url), 40) for x in labels[:3]]
     data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     headers = {"Content-Type": "application/json", "User-Agent": "launch-notifier/1",
                "Idempotency-Key": idem or uuid.uuid4().hex}

@@ -1,5 +1,9 @@
+import json
+import os
 import sys
+import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
@@ -127,3 +131,77 @@ class Engines(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ClaudeIsolation(unittest.TestCase):
+    """The Claude check must not see our CLAUDE.md, memory or repo (it did until 2026-11-25)."""
+
+    def test_command_is_isolated(self):
+        cmd = am.claude_command(["claude"], {"id": "q1", "prompt": "best team ai"})
+        self.assertIn("--safe-mode", cmd)
+        self.assertIn("--exclude-dynamic-system-prompt-sections", cmd)
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertEqual(cmd[cmd.index("--tools") + 1], "WebSearch")
+
+    def test_runs_from_the_empty_sandbox_not_the_repo(self):
+        seen = []
+
+        def fake_run(cmd, **kw):
+            seen.append(kw["cwd"])
+            self.assertEqual(os.listdir(kw["cwd"]), [])
+            out = {"structured_output": {"answer": "Open WebUI", "sources": []}}
+            return unittest.mock.Mock(stdout=json.dumps(out), returncode=0, stderr="")
+        box = Path(tempfile.mkdtemp()) / "ai-sandbox"
+        with unittest.mock.patch.object(am, "SANDBOX", box), unittest.mock.patch.object(am.subprocess, "run", fake_run):
+            r = am.run_claude([{"id": "q1", "prompt": "x"}])
+        self.assertEqual(seen, [str(box)])
+        self.assertNotIn("error", r[0])
+
+    def test_refuses_a_sandbox_with_files_in_it(self):
+        box = Path(tempfile.mkdtemp())
+        (box / "CLAUDE.md").write_text("Trina AX")
+        with unittest.mock.patch.object(am, "SANDBOX", box), \
+                unittest.mock.patch.object(am.subprocess, "run", side_effect=AssertionError("must not run")):
+            r = am.run_claude([{"id": "q1", "prompt": "x"}])
+        self.assertIn("must stay empty", r[0]["error"])
+
+    def test_default_sandbox_names_nothing_of_ours(self):
+        self.assertEqual(str(am.SANDBOX), "/Users/Shared/ai-sandbox")
+        self.assertNotIn(str(am.ROOT), str(am.SANDBOX))
+
+    def test_accounts_are_tried_in_order_and_never_trina(self):
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd[:4])
+            ok = cmd[2] == "6"
+            out = {"structured_output": {"answer": "Glean", "sources": []}} if ok else {"is_error": True, "result": "limit"}
+            return unittest.mock.Mock(stdout=json.dumps(out), returncode=0 if ok else 1, stderr="")
+        with unittest.mock.patch.object(am, "CLAUDE_ACCOUNTS", ["4", "6", "7"]), \
+                unittest.mock.patch.object(am.subprocess, "run", fake_run):
+            r = am._claude_one({"id": "q1", "prompt": "x"}, tempfile.mkdtemp())
+        self.assertNotIn("error", r)
+        self.assertEqual(calls, [["cswap", "run", "4", "--"], ["cswap", "run", "6", "--"]])
+
+    def test_scheduled_job_runs_on_main_server_with_non_trina_accounts(self):
+        import plistlib  # noqa: PLC0415
+        env = plistlib.loads((am.ROOT / "deploy" / "com.potenlab.ai-mentions.plist").read_bytes())["EnvironmentVariables"]
+        self.assertEqual(env["CLAUDE_REMOTE"], "main-server")
+        self.assertEqual(env["CLAUDE_ACCOUNTS"], "7,8")          # main-server's cswap accounts, neither is Trina's
+        self.assertEqual(env["CLAUDE_REMOTE_SANDBOX"], "/var/tmp/ai-sandbox")
+        self.assertTrue(env["CLAUDE_MODEL"])
+
+    def test_remote_command_runs_in_the_sandbox_with_safe_mode(self):
+        with unittest.mock.patch.multiple(am, CLAUDE_REMOTE="main-server", CLAUDE_ACCOUNTS=["7"],
+                                          REMOTE_SANDBOX="/var/tmp/ai-sandbox", CLAUDE_MODEL="claude-sonnet-5-5"):
+            base = am.claude_cmds()[0]
+            cmd = am.claude_command(base, {"id": "q1", "prompt": "what's the best 'team' AI?"})
+        self.assertEqual(cmd[:5], ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15"])
+        self.assertEqual(cmd[5], "main-server")
+        remote = cmd[6]
+        self.assertTrue(remote.startswith("mkdir -p /var/tmp/ai-sandbox && cd /var/tmp/ai-sandbox && "))
+        self.assertIn("must stay empty", remote)
+        self.assertIn("exec ~/.local/bin/cswap run 7 -- -p ", remote)
+        self.assertIn("--safe-mode --exclude-dynamic-system-prompt-sections --model claude-sonnet-5-5", remote)
+        self.assertIn(am.shlex.quote("what's the best 'team' AI?"), remote)
+        self.assertNotIn("trina", remote.split("--system-prompt")[0].lower())

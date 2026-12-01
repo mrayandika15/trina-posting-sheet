@@ -4,8 +4,16 @@
 <dict>
 	<key>EnvironmentVariables</key>
 	<dict>
+		<key>CLAUDE_ACCOUNTS</key>
+		<string>7,8</string>
 		<key>CLAUDE_CMD</key>
 		<string>cswap run --auto --or-default --</string>
+		<key>CLAUDE_MODEL</key>
+		<string>claude-sonnet-5-5</string>
+		<key>CLAUDE_REMOTE</key>
+		<string>main-server</string>
+		<key>CLAUDE_REMOTE_SANDBOX</key>
+		<string>/var/tmp/ai-sandbox</string>
 		<key>GOOGLE_WORKSPACE_CLI_CONFIG_DIR</key>
 		<string>/Users/potenlab/.config/gws-claude-dralaseo</string>
 		<key>GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND</key>

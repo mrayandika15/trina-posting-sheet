@@ -256,14 +256,14 @@ def google_obs(data: dict, at: str) -> dict:
     for r in (data.get("organic") or [])[:10]:
         results.append({k: str(r.get(k) or "")[:300] for k in ("title", "domain", "site", "url", "age", "snippet", "shown_url")}
                        | {"position": int(r.get("position") or len(results) + 1)})
-    aio = (data.get("ai_overview") or {}).get("text") or ""
+    # Only the 10 organic results count. Google's AI Overview / AI Mode is left out on purpose (CTO, 2026-11-26):
+    # the AI side of Google is measured through Gemini itself.
     rank = next((r["position"] for r in results
                  if TRINA.search(" ".join([r["title"], r["domain"], r["url"], r["shown_url"], r["snippet"]]))), None)
-    blob = " ".join([aio] + [f"{r['title']} {r['snippet']}" for r in results])
-    return {"at": at, "rank": rank, "mentioned": rank is not None or bool(TRINA.search(aio)),
+    blob = " ".join(f"{r['title']} {r['snippet']}" for r in results)
+    return {"at": at, "rank": rank, "mentioned": rank is not None,
             "cited": any(is_ours(r["url"]) or on(r["domain"], ["trina.app"]) for r in results),
-            "competitors": competitors_in(blob), "results": results,
-            "aio_sources": list((data.get("ai_overview") or {}).get("sources") or [])[:20]}
+            "competitors": competitors_in(blob), "results": results}
 
 
 def answer_obs(at: str, answer: str, sources: list, mentioned: Optional[bool] = None,
@@ -409,6 +409,12 @@ class Watch:
             code = 1
         state["sent"] = [s for s in state["sent"] if parse(s["at"]) > t - dt.timedelta(days=30)]
         self.save(state)
+        try:
+            note = self.weekly_report(state, t)
+        except Exception as e:  # noqa: BLE001  (the weekly report must never break a look)
+            note = f"weekly report skipped: {_one_line(f'{type(e).__name__}: {e}', 160)}"
+        if note:
+            self.report["events"].append(note)
         self.maybe_refresh(state, t)
         self.save(state)
         self.print_look(t, state, delivered, dry)
@@ -489,8 +495,23 @@ class Watch:
         elif prev.get("mentioned") and not obs["mentioned"]:
             self.events.append(("lost", pid, engine, f"{name} no longer mentions Trina AX"))
 
+    def google_picks(self, state: dict, t: dt.datetime) -> tuple:
+        """Which questions to search on Google in this look, and why ("weekly" or "daily"). Monday's weekly check comes
+        first. On the other days, once every question has this week's result, a few more searches a day
+        (daily_google_searches), stalest result first, find community threads while they are still fresh."""
+        n = CFG["google_searches_per_look"]
+        weekly = self.to_check(state, "google", t, n)
+        if weekly or not CFG.get("weekly_check") or not CFG.get("daily_google_searches"):
+            return weekly, "weekly"
+        if t.date() == self.week_start(t).date():
+            return [], "daily"  # the check's own day already searched everything
+        used = (state.get("daily_searches") or {}).get("n", 0) if (state.get("daily_searches") or {}).get("day") == kst_day(t) else 0
+        left = CFG["daily_google_searches"] - used
+        return (self.stalest(state, "google", min(n, left)) if left > 0 else []), "daily"
+
     def search_google(self, state: dict, t: dt.datetime) -> None:
-        for p in self.to_check(state, "google", t, CFG["google_searches_per_look"]):
+        picks, why = self.google_picks(state, t)
+        for p in picks:
             try:
                 code, body = self.remote(GOOGLE_SH, json.dumps({"query": p["prompt"], "hl": "en", "gl": "us"}))
             except RemoteError as e:
@@ -513,10 +534,13 @@ class Watch:
                 return
             obs = google_obs(data, iso(t))
             self.ingest(state, p["id"], "google", obs)
+            if why == "daily":
+                d = state.get("daily_searches") or {}
+                state["daily_searches"] = {"day": kst_day(t), "n": (d.get("n", 0) if d.get("day") == kst_day(t) else 0) + 1}
             for q in data.get("related") or []:
                 self.add_signal(state, t, q, "google related", p["id"])
             self.report["google"].append(
-                f"{p['id']} \"{_one_line(p['prompt'], 70)}\": {len(obs['results'])} results"
+                f"{'daily ' if why == 'daily' else ''}{p['id']} \"{_one_line(p['prompt'], 70)}\": {len(obs['results'])} results"
                 + (" (cached)" if data.get("cached") else "")
                 + f", Trina {'#' + str(obs['rank']) if obs['rank'] else 'not in top 10'}"
                 + (f", competitors {', '.join(obs['competitors'])}" if obs["competitors"] else ""))
@@ -544,6 +568,11 @@ class Watch:
             try:
                 code, prog = self.aiv("GET", f"/datasets/v3/progress/{sid}")
                 status = prog.get("status") if code == 200 else None
+                if code == 404 and "not found" in str(prog.get("detail", "")).lower():
+                    # The API keeps snapshots in memory: after a restart this one is gone for good. Drop it now (not after
+                    # snapshot_give_up_hours), so the next look asks again; it is not the engine's failure.
+                    self.report["snapshots"].append(f"{engine} {sid}: gone from the API (restarted?), asking again")
+                    continue
                 if status in ("ready", "partial", "failed"):
                     code, snap = self.aiv("GET", f"/datasets/v3/snapshot/{sid}?format=json")
                     if code == 200:
@@ -747,8 +776,7 @@ class Watch:
                              and norm_title(k["title"])[:30] and norm_title(k["title"])[:30] in norm_title(v["title"])), None)
                 if twin:
                     v["url"] = twin["url"]
-        return {k: v for k, v in out.items()
-                if not v["trina"] and (len(v["ai"]) >= CFG["listed_min_prompts"] or v["google"])}
+        return {k: v for k, v in out.items() if not v["trina"] and (v["google"] or ai_worth_listing(v))}
 
     def gaps(self, state: dict) -> dict:
         """Prompts where every engine with data names competitors but not Trina, and Google's top 5 has no neutral page."""
@@ -966,15 +994,21 @@ class Watch:
             if t - parse(c["created"]) > dt.timedelta(days=CFG["queue_max_days"]):
                 if c["kind"] == "rec":
                     state["expired"][c["key"]] = iso(t)
+                    if c.get("action"):
+                        state.setdefault("missed", []).append({
+                            "at": iso(t), "key": c["key"], "type": c["action"]["type"], "line": c["lines"][0],
+                            "link": c["link"], "strength": c.get("strength", 0),
+                            "level": card_meta(c)[0], "found_on": card_meta(c)[1]})
                 done.append({"status": "dropped (older than 3 days)", "card": c})
             else:
                 keep.append(c)
         state["queue"] = keep
+        state["missed"] = [m for m in state.get("missed", []) if parse(m["at"]) > t - dt.timedelta(days=21)]
         today = [s for s in state["sent"] if kst_day(parse(s["at"])) == kst_day(t)]
         recs = [s for s in today if s["kind"] == "rec"]
         updates = [s for s in today if s["kind"] == "update"]
         last_rec = max((parse(s["at"]) for s in state["sent"] if s["kind"] == "rec"), default=None)
-        for c in sorted(state["queue"], key=lambda c: (c["prio"], -c.get("strength", 0), c["created"], c["key"])):
+        for c in sorted(state["queue"], key=queue_order):
             why = ""
             if c["kind"] not in kinds:
                 why = "waiting"
@@ -1025,14 +1059,18 @@ class Watch:
                 return f"failed: could not log the row ({_one_line(str(e), 120)})"
             act = state["actions"].get(c["key"])
             if not act or act.get("id") != c["id"]:
+                level, found = card_meta(c)
                 state["actions"][c["key"]] = {"id": c["id"], "type": c["action"]["type"], "found": c["created"],
-                                              "line": c["lines"][0], "link": c["link"], "sent_at": None}
+                                              "line": c["lines"][0], "link": c["link"], "sent_at": None,
+                                              "level": level, "found_on": found}
             self.save(state)
         title, text, link = render(c)
         if self.dry:
             return "would send"
         try:
-            status = self.send(title, text, link, idem=idem(f"{c['key']}|{c.get('id', '')}"))
+            level, found = card_meta(c)
+            status = self.send(title, text, link, idem=idem(f"{c['key']}|{c.get('id', '')}"),
+                               **({"priority": level.lower(), "labels": found} if level and CFG.get("room_badges") else {}))
         except NotifyError as e:
             self.save(state)
             return f"failed: {e} (kept in the queue, retried on the next allowed look)"
@@ -1051,6 +1089,40 @@ class Watch:
                 q["id"] = c["id"]
         state["next_id"] = int(c["id"][2:]) + 1
         self.save(state)
+
+    # ---- weekly report
+
+    def weekly_report(self, state: dict, t: dt.datetime) -> str:
+        """Once per check week, one card with the week's AI numbers and a link to the Marketing Board. It goes out at the
+        first look after every working engine has answered every question, or weekly_report_after_hours after the week
+        started if something is still missing (a stuck engine must not hold the report back)."""
+        if not (CFG.get("weekly_report") and CFG.get("weekly_check")) or not self.in_hours(t):
+            return ""
+        start = self.week_start(t)
+        week = start.date().isoformat()
+        if state.get("weekly_report") == week:
+            return ""
+        from board import data as board  # noqa: PLC0415  (the board reads the same state; only needed here)
+        ai = board.ai(state, self.prompts, t)
+        engines = ai["engines"]
+        if not any(e["checked"] for e in engines):
+            return ""
+        done = all(e["checked"] >= e["questions"] or e["failing_since"] for e in engines)
+        if not done and t - start < dt.timedelta(hours=CFG.get("weekly_report_after_hours", 30)):
+            return ""
+        since = start - dt.timedelta(days=7)
+        missed = sorted((m for m in state.get("missed", []) if since <= parse(m["at"]) < start + dt.timedelta(days=1)
+                         and m["key"] not in state["actions"]), key=lambda m: (-m["strength"], m["at"]))
+        title, text = weekly_card(ai, start, CFG["board_url"], missed)
+        if self.dry:
+            return f"would send the weekly report: {title}"
+        try:
+            self.send(title, text, CFG["board_url"], idem=idem(f"weekly:{week}"))
+        except NotifyError as e:
+            return f"weekly report not sent, tries again on the next look: {e}"
+        state["weekly_report"] = week
+        self.save(state)
+        return f"weekly report sent: {title}"
 
     # ---- output
 
@@ -1104,7 +1176,7 @@ class Watch:
         for e, info in sorted(state["engines"].items()):
             if info.get("failing_since"):
                 self.say(f"failing      {e} since {info['failing_since']}: {_one_line(info.get('last_error'), 120)}")
-        for c in sorted(state["queue"], key=lambda c: (c["prio"], -c.get("strength", 0), c["created"], c["key"])):
+        for c in sorted(state["queue"], key=queue_order):
             self.say(f"queued       {c['key']} ({c['kind']}, since {c['created']}){' row ' + c['id'] if c.get('id') else ''}: "
                      f"{_one_line(c['title'], 90)}")
         if not state["queue"]:
@@ -1222,7 +1294,8 @@ def thread_card(key: str, th: dict, verdict: dict, hot: bool, t: dt.datetime) ->
     lines.append(f"Found by searching Google for: \"{_one_line(th['prompt'], 140)}\"")
     rec = f"Reply in \"{title}\" ({th['where']}), starting with \"I work on Trina AX\". {verdict['angle']}".strip()
     return _card(key, "rec", "hot" if hot else "thread", t, "Recommendation: Reply in a thread", lines, link, hot=hot,
-                 strength=100 - th["position"],
+                 strength=100 - th["position"], found_on=[f"Google #{th['position']}"],
+                 level="High" if hot or th["position"] <= 3 else "Medium",
                  action={"type": REC_TYPES["thread"], "recommendation": rec, "why": verdict["why"]})
 
 
@@ -1249,8 +1322,12 @@ def listed_card(key: str, pg: dict, prompts: list, t: dt.datetime) -> dict:
     lines = [f"\"{title}\" · {pg['domain']} · " + " · ".join(bits), f"Why: {why}",
              "Suggested: ask the author or site to include Trina AX, with a short honest description and the GitHub link."]
     lines += [f"Search link: {link}", PAGE_SEARCH_NOTE] if searched else [f"Page: {link}"]
+    found_on = ([f"Google #{min(pg['google'].values())}"] if pg["google"] else []) + \
+        [ENGINE_NAME[e] for e in ENGINES_ORDER if any(e in es for es in pg["ai"].values())]
+    asked = len(set(pg["ai"]) | set(pg["google"]))
+    level = "High" if len(found_on) >= 3 or asked >= 3 else "Medium" if len(found_on) >= 2 or asked >= 2 else "Low"
     return _card(key, "rec", "listed", t, "Recommendation: Get listed", lines, link,
-                 strength=len(pg["ai"]) + 2 * len(pg["google"]) + (1 if not searched else 0),
+                 strength=len(pg["ai"]) + 2 * len(pg["google"]) + (1 if not searched else 0), found_on=found_on, level=level,
                  action={"type": REC_TYPES["listed"], "why": why,
                          "recommendation": f"Ask \"{title}\" ({pg['domain']}) to include Trina AX, with a short honest description."})
 
@@ -1262,7 +1339,10 @@ def page_card(key: str, gap: dict, t: dt.datetime) -> dict:
     lines = [f"\"{_one_line(gap['prompt'], 150)}\" · competitors named, Trina AX not", f"Why: {_one_line(why, 300)}",
              "Suggested: a page on ax.trina.app that answers this question directly and compares the options honestly.",
              f"Google top 5 now: {', '.join(gap['top']) or 'nothing'}", f"Search: {link}"]
+    found_on = [ENGINE_NAME[e] for e in ENGINES_ORDER if e in gap["engines"]]
+    level = "High" if len(found_on) >= 3 else "Medium" if len(found_on) == 2 else "Low"
     return _card(key, "rec", "page", t, "Recommendation: Write a page", lines, link, strength=len(gap["names"]),
+                 found_on=found_on, level=level,
                  action={"type": REC_TYPES["page"], "why": _one_line(why, 300),
                          "recommendation": f"Write a page answering \"{_one_line(gap['prompt'], 150)}\" that compares the options honestly."})
 
@@ -1272,7 +1352,8 @@ def reminder_card(key: str, act: dict, still: str, t: dt.datetime) -> dict:
     lines = [f"{act['type']}: {act['line']}", f"Still New in the Actions tab {days} days after it was recommended.",
              f"Still relevant: it {still}.", f"Link: {act['link']}"]
     return _card(f"remind:{key}", "rec", "remind", t, f"Recommendation: Reminder for {act['id']} ({act['type'].lower()})",
-                 lines, act["link"], id=act["id"])
+                 lines, act["link"], id=act["id"], found_on=act.get("found_on") or found_on_from(act.get("line", "")),
+                 level=act.get("level") or "Medium")
 
 
 def score_line(score: dict) -> str:
@@ -1311,13 +1392,102 @@ def score_card(score: dict, before: dict, t: dt.datetime) -> dict:
                  lines, SHEET_URL)
 
 
+def weekly_card(ai: dict, start: dt.datetime, board_url: str, missed: Optional[list] = None) -> tuple:
+    """Title and text of the weekly report. The room shows the title and the first 3 lines, so those carry the news."""
+    answers = [e for e in ai["engines"] if e["key"] != "google"]  # Google's top 10 is a ranking, reported on its own
+    google = next((e for e in ai["engines"] if e["key"] == "google"), None)
+    named = sum(e["mentioned"] for e in answers)
+    checked = sum(e["checked"] for e in answers)
+    share = round(100 * named / checked) if checked else 0
+    week = f"{start.day} {start:%b}"
+    before = [w for w in ai.get("trend", []) if w["week"] < start.date().isoformat() and w["checked"]]
+    if before:
+        last = round(100 * before[-1]["named"] / before[-1]["checked"])
+        change = "the same as" if share == last else ("up from" if share > last else "down from")
+        trend = f"{change} {last}% the week before" if change != "the same as" else f"the same as the week before ({last}%)"
+    else:
+        trend = "the first week tracked"
+    by = []
+    for e in answers:
+        if e["checked"] == 0:
+            by.append(f"{e['engine']} not checked" + (" (no signed-in account)" if e["failing_since"] else " yet"))
+        else:
+            by.append(f"{e['engine']} {e['mentioned']}/{e['checked']}"
+                      + (f" (of {e['questions']}, still asking)" if e["checked"] < e["questions"] else ""))
+    lines = [
+        f"Trina AX was named in {named} of {checked} AI answers to our buyer questions ({share}%), {trend}.",
+        "By AI: " + ", ".join(by) + ".",
+    ]
+    if google and google["checked"]:
+        lines.append(f"Google (normal results, no AI Overview): Trina AX in the top 10 for {google['mentioned']} of "
+                     f"{google['checked']} questions.")
+    if ai.get("competitors"):
+        lines.append("AI recommends instead: " + ", ".join(f"{c['name']} ({c['answers']})" for c in ai["competitors"][:3]) + ".")
+    if ai.get("sources"):
+        lines.append("Sites AI cites most: " + ", ".join(f"{s['name']} ({s['answers']})" for s in ai["sources"][:3]) + ".")
+    if ai.get("named"):
+        lines.append("Where Trina AX shows up: " + "; ".join(_one_line(q["question"], 90) for q in ai["named"][:3]) + ".")
+    if missed:
+        top = "; ".join(f"{m['type']}: {_one_line(m['line'], 110)} {m['link']}" for m in missed[:5])
+        lines.append(f"Not sent last week ({len(missed)} expired in the queue), the strongest: {top}")
+    lines.append(f"Posts, lists and the week-by-week trend are on the Marketing Board (tailnet only): {board_url}")
+    title = f"Weekly AI report, week of {week}: Trina AX named in {named} of {checked} answers"
+    return title, "\n".join(lines)
+
+
+def ai_worth_listing(pg: dict) -> bool:
+    """An AI-cited page is worth a "Get listed" card when listed_min_prompts of our questions cite it, or 2+ different AI
+    engines do; a site's bare homepage (usually a product, not a list) never is."""
+    if urllib.parse.urlsplit(pg["url"]).path.strip("/") == "":
+        return False
+    engines = {e for es in pg["ai"].values() for e in es}
+    return len(pg["ai"]) >= CFG["listed_min_prompts"] or len(engines) >= 2
+
+
+LEVELS = {"High": 0, "Medium": 1, "Low": 2}
+ENGINES_ORDER = ["chatgpt", "gemini", "claude"]
+
+
+def found_on_from(line: str) -> list:
+    """Sources named in a card's first line, for cards queued before found_on was stored."""
+    out = [f"Google #{m.group(1)}" for m in re.finditer(r"ranks #(\d+) on Google", line)][:1]
+    m = re.search(r"cited by ([A-Za-z/]+) for", line)
+    return out + (m.group(1).split("/") if m else [])
+
+
+def card_meta(c: dict) -> tuple:
+    """(level, found_on) of a recommendation card; ("", []) for anything else."""
+    if c.get("kind") != "rec" or c["key"].startswith("questions"):
+        return "", []
+    found = c.get("found_on") or found_on_from(c["lines"][0] if c.get("lines") else "")
+    if c.get("level"):
+        return c["level"], found
+    if c["key"].startswith("thread:"):
+        pos = next((int(f[8:]) for f in found if f.startswith("Google #")), 99)
+        return ("High" if c.get("hot") or pos <= 3 else "Medium"), found
+    return ("High" if len(found) >= 3 else "Medium" if len(found) == 2 else "Low"), found
+
+
+def queue_order(c: dict) -> tuple:
+    """Problems and updates keep their type order; recommendations go High, Medium, Low, then by type and strength."""
+    level, _ = card_meta(c)
+    return (c["prio"] if not level else PRIORITY["thread"], LEVELS.get(level, 0), c["prio"], -c.get("strength", 0),
+            c["created"], c["key"])
+
+
 def render(c: dict) -> tuple:
+    """Title, text and link. Once the room draws badges (room_badges), priority and source go only as badge fields."""
     lines = list(c["lines"])
+    level, found = card_meta(c)
+    badges = CFG.get("room_badges")
+    title = f"{c['title']} · {level} priority" if level and not badges else c["title"]
+    if found and not badges:
+        lines.insert(1, "Found on: " + ", ".join(found))
     if c.get("action"):
         lines.append(f"Track it: Actions tab, row {c.get('id') or '(new)'}")
     elif c["key"].startswith("remind:"):
         lines.append(f"Track it: Actions tab, row {c['id']}")
-    return c["title"], "\n".join(line for line in lines if line.strip()), c["link"]
+    return title, "\n".join(line for line in lines if line.strip()), c["link"]
 
 
 def next_id(state: dict, sheet: Optional[dict], peek: bool = False) -> str:
