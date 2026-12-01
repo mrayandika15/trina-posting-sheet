@@ -155,7 +155,8 @@ class Base(unittest.TestCase):
         # most tests check the per-look behaviour; WeeklyCheck below turns the weekly check on
         # outreach has its own tests (test_outreach.py); here it stays off so no look reaches a real site
         cfg = unittest.mock.patch.dict(watch.CFG, {"weekly_check": False, "google_searches_per_look": 2,
-                                                   "outreach": {**watch.CFG["outreach"], "enabled": False}})
+                                                   "outreach": {**watch.CFG["outreach"], "enabled": False},
+                                                   "reply_drafts": {**watch.CFG["reply_drafts"], "enabled": False}})
         cfg.start()
         self.addCleanup(cfg.stop)
 
@@ -164,7 +165,7 @@ class Base(unittest.TestCase):
                         claude=kw.get("claude", self.claude), now=lambda: self.clock[0], rng=kw.get("rng", random.Random(1)),
                         state_file=self.dir / "watch" / "state.json", mentions_dir=self.mentions, prompts=PROMPTS,
                         out=io.StringIO(), questions_dir=self.dir / "questions", fetch=kw.get("fetch", no_network),
-                        mail=kw.get("mail", no_network))
+                        mail=kw.get("mail", no_network), voice=kw.get("voice", no_network))
         return w
 
     def look(self, when=None, **kw):

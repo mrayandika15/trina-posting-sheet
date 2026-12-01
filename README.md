@@ -152,6 +152,28 @@ python3 -m automation.outreach preview A-017   # find the address and write the 
 python3 -m automation.outreach status          # what was emailed, drafted, or had no address
 ```
 
+## Reply drafts (community-humanizer)
+
+After a **Reply in a thread** card goes out (Reddit or Clien link, row still New), the watcher runs
+[community-humanizer](https://github.com/trina-app/community-humanizer) on that thread
+(`automation/reply_drafts.py`, settings under `reply_drafts`). It reads real comments from other threads of the same
+subreddit or board, writes three drafts in that community's voice, and picks the one that reads most human. The pick
+and the other two go to the card's thread in AX Marketing **as is** (polishing them afterwards makes them read like AI
+again), with that community's self-promotion rules. **Nothing is posted**: a person reads it, fixes anything that
+isn't true for them, and posts it.
+
+- It tells the tool to mention Trina AX only when it really answers the question, and then to say we built it. A
+  draft that names Trina AX without that is flagged "Fix before posting".
+- It refuses political threads and communities that ban AI-written content; that refusal goes to the thread, so
+  nobody pastes an AI reply there.
+- One draft a look, at most 4 a day, newest threads first; a failed run is retried once.
+- Needs the full repo at `~/potenlab/community-humanizer` (`git clone https://github.com/trina-app/community-humanizer`):
+  the `npx skills` install leaves out `communities/`, and without it the tool crashes.
+
+```
+python3 -m automation.reply_drafts preview A-011   # write the draft for one thread card; posts nothing
+```
+
 ## Marketing Board
 
 A read-only weekly report of the AI watch and the Content Plan sheet, for the AX Marketing team:

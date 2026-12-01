@@ -40,6 +40,7 @@ from typing import Callable, Iterator, Optional
 from automation import state as atomic
 from automation.notify import KST, SHEET_ID, SHEET_URL, NotifyError, _one_line, send_card
 from automation.outreach import http_fetch, resend_mail
+from automation.reply_drafts import run_voice
 from automation.policy import ROOT
 
 CFG = json.loads((ROOT / "config" / "watch.json").read_text())
@@ -308,9 +309,10 @@ class Watch:
     def __init__(self, remote: Remote = ssh_remote, gws: Gws = gws_call, send: Callable = send_card,
                  claude: Claude = claude_json, now: Callable[[], dt.datetime] = None, rng: random.Random = None,
                  state_file: Path = None, mentions_dir: Path = None, prompts: list = None, out=None,
-                 questions_dir: Path = None, fetch: Callable = http_fetch, mail: Callable = resend_mail):
+                 questions_dir: Path = None, fetch: Callable = http_fetch, mail: Callable = resend_mail,
+                 voice: Callable = run_voice):
         self.remote, self.gws, self.send, self.claude = remote, gws, send, claude
-        self.fetch, self.mail = fetch, mail
+        self.fetch, self.mail, self.voice = fetch, mail, voice
         self._now = now or (lambda: dt.datetime.now(KST))
         self.rng = rng or random.Random()
         self.state_file = Path(state_file or STATE_FILE)
@@ -431,6 +433,11 @@ class Watch:
             self.report["events"] += outreach.run(self, state, t, sheet)
         except Exception as e:  # noqa: BLE001  (outreach must never break a look)
             self.report["events"].append(f"outreach skipped: {_one_line(f'{type(e).__name__}: {e}', 160)}")
+        try:
+            from automation import reply_drafts  # noqa: PLC0415
+            self.report["events"] += reply_drafts.run(self, state, t, sheet)
+        except Exception as e:  # noqa: BLE001  (reply drafts must never break a look)
+            self.report["events"].append(f"reply drafts skipped: {_one_line(f'{type(e).__name__}: {e}', 160)}")
         self.maybe_refresh(state, t)
         self.save(state)
         self.print_look(t, state, delivered, dry)
@@ -1078,7 +1085,8 @@ class Watch:
                 level, found = card_meta(c)
                 state["actions"][c["key"]] = {"id": c["id"], "type": c["action"]["type"], "found": c["created"],
                                               "line": c["lines"][0], "link": c["link"], "sent_at": None,
-                                              "level": level, "found_on": found}
+                                              "level": level, "found_on": found,
+                                              **({"angle": c["angle"]} if c.get("angle") else {})}
             self.save(state)
         title, text, link = render(c)
         if self.dry:
@@ -1312,6 +1320,7 @@ def thread_card(key: str, th: dict, verdict: dict, hot: bool, t: dt.datetime) ->
     lines.append(f"Found by searching Google for: \"{_one_line(th['prompt'], 140)}\"")
     rec = f"Reply in \"{title}\" ({th['where']}), starting with \"I work on Trina AX\". {verdict['angle']}".strip()
     return _card(key, "rec", "hot" if hot else "thread", t, "Recommendation: Reply in a thread", lines, link, hot=hot,
+                 angle=verdict.get("angle", ""),
                  strength=100 - th["position"], found_on=[f"Google #{th['position']}"],
                  level="High" if hot or th["position"] <= 3 else "Medium",
                  action={"type": REC_TYPES["thread"], "recommendation": rec, "why": verdict["why"]})

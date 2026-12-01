@@ -35,6 +35,9 @@
     "contact_paths": ["/contact", "/contact-us", "/about", "/about-us", "/pages/contact", "/write-for-us", "/advertise", "/partners", "/policies/contact-information"]
   },
 
+  "_reply_drafts": "reply_drafts: after a Reply in a thread card goes out (row still New), community-humanizer (~/.claude/skills/community-humanizer) writes a reply in that subreddit's or Clien board's own voice and it goes to the card's thread as a draft. Nothing is posted: a person reads it, fixes anything untrue, and posts it. It refuses political threads and communities that ban AI-written content; that refusal goes to the thread too.",
+  "reply_drafts": {"enabled": true, "per_look": 1, "per_day": 4, "timeout_s": 900, "max_tries": 2},
+
   "_room_badges": "room_badges: true once the Trina AX server draws priority badges and label chips (trina-ax PR #836 released). Then the card title drops \" · High priority\" and the text drops the \"Found on\" line, since the badge and chips show them. Off (the team's choice, 2026-11-30): priority and sources stay plain text in the card, and the badge fields are not sent.",
   "room_badges": false,
   "ai_batch_size": 4,
