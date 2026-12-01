@@ -153,6 +153,16 @@ class Contacts(unittest.TestCase):
                                              "https://shop.zimaspace.com/blogs/x", "shop.zimaspace.com", [])
         self.assertEqual(only_article["email"], "")
 
+    def test_shared_hosting_subdomains_are_separate_sites(self):
+        self.assertEqual(outreach.base_domain("foo.github.io"), "foo.github.io")
+        self.assertEqual(outreach.pick_contact(["bar@github.io", "me@foo.github.io"], "foo.github.io"), "me@foo.github.io")
+
+    def test_home_page_footer_of_another_company_is_not_an_address(self):
+        pages = {"https://site.io/": "Site by <a href='mailto:hello@webagency.com'>Agency</a>"}
+        found = outreach.find_contact(lambda u: (u, pages[u]) if u in pages else (_ for _ in ()).throw(OSError()),
+                                      "", "site.io", ["/contact"])
+        self.assertEqual(found["email"], "")
+
     def test_find_contact_walks_page_home_then_contact_pages(self):
         w = W(pages=ZIMA_PAGE)
         found = outreach.find_contact(w.fetch, "https://shop.zimaspace.com/blogs/top-10", "shop.zimaspace.com",
@@ -234,21 +244,83 @@ class Run(Cfg):
         self.assertEqual(payload["reply_to"], "contact@trina.app")
         self.assertEqual(payload["to"], ["partner@zimaspace.com"])
         self.assertIn("Could you add Trina AX?", payload["text"])
-        self.assertEqual(key, watch.idem("outreach:zimaspace.com"))
+        self.assertEqual(key, watch.idem(f"outreach:zimaspace.com:{state['outreach']['zimaspace.com']['at']}"))
         self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "sent")
         self.assertEqual(w.cards[-1]["title"], "Email sent to zimaspace.com (A-017)")
         self.assertEqual(w.cards[-1]["thread"], w.cards[0]["thread"])
         outreach.run(w, state, at(3, 10), sheet)
         self.assertEqual(len(w.mails), 1)  # one email per site, ever
 
-    def test_a_failed_send_is_not_recorded_and_never_leaks_the_key(self):
+    def test_a_refused_send_keeps_the_draft_retries_daily_the_same_email_then_gives_up(self):
         self.live()
         state, sheet = setup(ZIMA)
         w = W(pages=ZIMA_PAGE, mail_fail="Resend refused it: HTTP 403 domain not verified")
         notes = outreach.run(w, state, at(1, 14), sheet)
-        self.assertNotIn("zimaspace.com", state["outreach"])
+        rec = state["outreach"]["zimaspace.com"]
+        self.assertEqual((rec["status"], rec["fails"]), ("drafted", 1))
         self.assertEqual(w.cards, [])
         self.assertIn("not sent (Resend refused it: HTTP 403", notes[0])
+        outreach.run(w, state, at(1, 18), sheet)  # same day: waits
+        self.assertEqual(state["outreach"]["zimaspace.com"]["fails"], 1)
+        outreach.run(w, state, at(2, 15), sheet)
+        outreach.run(w, state, at(3, 16), sheet)
+        self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "failed")
+        self.assertEqual(w.drafts, 1)  # every retry was the same stored email
+        self.assertEqual(w.cards[-1]["title"], "Email to zimaspace.com (A-017) could not be sent")
+        w.mail_fail = None
+        outreach.run(w, state, at(5, 10), sheet)
+        self.assertEqual(w.mails, [])  # given up for good
+
+    def test_retry_after_a_refusal_sends_the_stored_email(self):
+        self.live()
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE, mail_fail="Resend refused it: HTTP 500")
+        outreach.run(w, state, at(1, 14), sheet)
+        w.mail_fail = None
+        outreach.run(w, state, at(2, 15), sheet)
+        self.assertEqual((len(w.mails), w.drafts), (1, 1))
+        self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "sent")
+
+    def test_no_answer_from_resend_is_never_retried(self):
+        self.live()
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE)
+        w.mail = lambda payload, key: (_ for _ in ()).throw(outreach.OutreachError("no answer", maybe_sent=True))
+        outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "unknown")
+        self.assertIn("may have gone out", w.cards[0]["title"])
+        self.assertEqual(w.gws.values["Outreach"][1][6], "Maybe sent (check)")
+        w.mail = lambda payload, key: self.fail("retried an email that may have gone out")
+        outreach.run(w, state, at(3, 14), sheet)
+
+    def test_missing_key_records_nothing(self):
+        self.live()
+        state, sheet = setup(ZIMA)
+        w = W(pages=ZIMA_PAGE)
+        w.mail = lambda payload, key: (_ for _ in ()).throw(outreach.OutreachError("RESEND_API_KEY is not set", setup=True))
+        notes = outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual((state["outreach"], w.cards), ({}, []))
+        self.assertIn("not sending (RESEND_API_KEY is not set)", notes[0])
+
+    def test_two_cards_on_one_site_in_one_look_make_one_email(self):
+        self.live()
+        a = action("A-003", "listed:blog.zimaspace.com/x")
+        b = action("A-004", "listed:shop.zimaspace.com/y")
+        state, sheet = setup(a, b)
+        w = W(pages={"https://blog.zimaspace.com/x": "hello@zimaspace.com", "https://shop.zimaspace.com/y": ""})
+        outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual(len(w.mails), 1)
+        self.assertEqual(len(w.cards), 1)
+
+    def test_no_address_then_second_card_on_that_site_does_nothing(self):
+        a = action("A-003", "listed:blog.nomail.io/x")
+        b = action("A-004", "listed:www.nomail.io/y")
+        state, sheet = setup(a, b)
+        w = W(pages={})
+        outreach.run(w, state, at(1, 14), sheet)
+        self.assertEqual([c["title"] for c in w.cards], ["No email found for nomail.io (A-003)"])
+        outreach.run(w, state, at(2, 14), sheet)
+        self.assertEqual(len(w.cards), 1)
 
     def test_only_new_rows_on_new_sites(self):
         other = action("A-003", "listed:blog.zimaspace.com/other")

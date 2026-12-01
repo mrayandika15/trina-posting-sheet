@@ -53,6 +53,9 @@ PLACEHOLDER_LOCAL = re.compile(r"^(.|john\.?doe|jane\.?doe|name|your\.?name|you|
 FREE_MAIL = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com",
              "me.com", "aol.com", "proton.me", "protonmail.com", "naver.com", "daum.net", "hanmail.net", "kakao.com",
              "qq.com", "163.com", "126.com", "gmx.com", "mail.ru", "yandex.ru", "zoho.com"}
+SHARED_HOSTS = {"github.io", "gitlab.io", "vercel.app", "netlify.app", "pages.dev", "workers.dev", "herokuapp.com",
+                "blogspot.com", "wordpress.com", "medium.com", "substack.com", "notion.site", "webflow.io", "tistory.com",
+                "velog.io", "hashnode.dev", "ghost.io", "framer.website", "wixsite.com", "squarespace.com"}
 TWO_PART_SUFFIX = {"co", "com", "or", "ne", "ac", "go", "org", "net", "edu", "gov"}
 
 # phrases that give an English cold email away as AI-written (the Korean list comes from the korean-humanizer skill)
@@ -104,7 +107,13 @@ Mailer = Callable[[dict, str], str]     # (payload, idempotency key) -> Resend m
 
 
 class OutreachError(RuntimeError):
-    """A failure whose message is safe to print: it never holds the API key."""
+    """A failure whose message is safe to print: it never holds the API key. `maybe_sent`: the request may have reached
+    Resend (a timeout or a dropped connection), so it must never be retried blindly. `setup`: no key; nothing is wrong
+    with the email itself."""
+
+    def __init__(self, msg: str, maybe_sent: bool = False, setup: bool = False):
+        super().__init__(msg)
+        self.maybe_sent, self.setup = maybe_sent, setup
 
 
 # ---------------------------------------------------------------- outside world (replaceable in tests)
@@ -124,14 +133,14 @@ def api_key() -> str:
     try:
         lines = ENV_FILE.read_text().splitlines()
     except OSError:
-        raise OutreachError(f"Cannot read {ENV_FILE}.") from None
+        raise OutreachError(f"Cannot read {ENV_FILE}.", setup=True) from None
     for raw in lines:
         entry = raw.strip().removeprefix("export ").strip()
         if entry.startswith(f"{ENV_KEY}="):
             key = entry.split("=", 1)[1].strip().strip("'\"")
             if key:
                 return key
-    raise OutreachError(f"{ENV_KEY} is not set in {ENV_FILE}.")
+    raise OutreachError(f"{ENV_KEY} is not set in {ENV_FILE}.", setup=True)
 
 
 def resend_mail(payload: dict, idem_key: str) -> str:
@@ -150,17 +159,25 @@ def resend_mail(payload: dict, idem_key: str) -> str:
             pass
         e.close()
         raise OutreachError(f"Resend refused it: HTTP {e.code} {_one_line(detail.replace(key, '[key]'), 160)}") from None
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise OutreachError(f"Resend unreachable ({type(e).__name__})") from None
+    except urllib.error.URLError as e:
+        maybe = isinstance(e.reason, (TimeoutError, ConnectionResetError))
+        raise OutreachError(f"Resend unreachable ({type(e.reason).__name__})", maybe_sent=maybe) from None
+    except OSError as e:  # a timeout or a dropped connection after the request went out
+        raise OutreachError(f"no answer from Resend ({type(e).__name__})", maybe_sent=True) from None
 
 
 # ---------------------------------------------------------------- finding an address
 
 def base_domain(domain: str) -> str:
-    parts = (domain or "").lower().removeprefix("www.").split(".")
+    """The registrable domain (shop.zimaspace.com -> zimaspace.com), except on shared hosting, where each subdomain is
+    someone else's site (foo.github.io stays foo.github.io)."""
+    host = (domain or "").lower().removeprefix("www.")
+    parts = host.split(".")
     if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in TWO_PART_SUFFIX:
-        return ".".join(parts[-3:])
-    return ".".join(parts[-2:])
+        base = ".".join(parts[-3:])
+    else:
+        base = ".".join(parts[-2:])
+    return host if base in SHARED_HOSTS and host != base else base
 
 
 def site_of(key: str) -> str:
@@ -226,7 +243,7 @@ def page_text(html: str, limit: int = 3500) -> str:
 def find_contact(fetch: Fetch, page_url: str, domain: str, paths: list) -> dict:
     """{'email', 'where', 'contact_page', 'text'}: the page's text (for the draft) and the best address. An address on
     the site's own domain wins as soon as one turns up; a company address on another domain is kept as a fallback, and
-    only from the site's home and contact pages, never from the article (it quotes other people)."""
+    only from the site's contact pages, never from the article (it quotes other people) or a home page footer."""
     hosts = [domain] + ([base_domain(domain)] if base_domain(domain) != domain else [])
     urls = ([page_url] if page_url else []) + [f"https://{h}/" for h in hosts] + \
            [f"https://{h}{p}" for h in hosts for p in paths]
@@ -249,7 +266,7 @@ def find_contact(fetch: Fetch, page_url: str, domain: str, paths: list) -> dict:
         if own:
             out.update(email=own, where=final)
             return out
-        if url != page_url:
+        if url != page_url and "contact" in url:  # a home page footer can name the web agency that built it
             fallback += [(e, final) for e in emails if e not in {f[0] for f in fallback}]
     best = pick_contact([e for e, _ in fallback], domain, other_domains=True)
     if best:
@@ -367,7 +384,7 @@ def title_of(line: str, domain: str) -> str:
     return m.group(1) if m else domain
 
 
-def eligible(state: dict, sheet: dict, live: bool) -> list:
+def eligible(state: dict, sheet: dict, live: bool, t: dt.datetime) -> list:
     """Get listed actions whose card went out, whose row is still New, on a site we have not handled (or only drafted,
     once sending is on). Strongest first, then oldest."""
     done = state.setdefault("outreach", {})
@@ -381,6 +398,8 @@ def eligible(state: dict, sheet: dict, live: bool) -> list:
         site = base_domain(site_of(key))
         prev = done.get(site)
         if prev and not (live and prev.get("status") == "drafted"):
+            continue  # sent, no address, given up, or a draft waiting for sending to be switched on
+        if prev and prev.get("retry_after") and t < dt.datetime.fromisoformat(prev["retry_after"]):
             continue
         out.append((key, act, site))
     level = {"High": 0, "Medium": 1, "Low": 2}
@@ -395,10 +414,17 @@ def run(w, state: dict, t: dt.datetime, sheet: Optional[dict]) -> list:
         return []
     live = bool(cfg.get("send"))
     done = state.setdefault("outreach", {})
-    today = sum(1 for o in done.values() if o.get("status") in ("sent", "drafted")
-                and kst_day(parse(o.get("sent_at") if o.get("status") == "sent" else o["at"])) == kst_day(t))
-    notes = []
-    for key, act, site in eligible(state, sheet, live)[:cfg.get("sites_per_look", 2)]:
+    day = kst_day(t)
+    # live: emails sent today; dry run: drafts made today (so the drafts pace like the emails will)
+    today = sum(1 for o in done.values() if (o.get("status") == "sent" and kst_day(parse(o["sent_at"])) == day)
+                or (not live and o.get("status") == "drafted" and kst_day(parse(o["at"])) == day))
+    notes, handled = [], set()
+    for key, act, site in eligible(state, sheet, live, t):
+        if site in handled:
+            continue  # two cards on one site: one email
+        handled.add(site)
+        if len(handled) > cfg.get("sites_per_look", 2):
+            break
         prev = done.get(site)
         if today >= cfg.get("emails_per_day", 3):
             notes.append(f"outreach: daily cap of {cfg.get('emails_per_day', 3)} reached")
@@ -406,7 +432,8 @@ def run(w, state: dict, t: dt.datetime, sheet: Optional[dict]) -> list:
         domain = site_of(key)
         link = act.get("link") or ""
         page_url = "" if "google.com/search" in link else link
-        reuse = prev and t - parse(prev["at"]) < dt.timedelta(days=cfg.get("draft_reuse_days", 14))
+        reuse = prev and prev.get("status") == "drafted" and prev.get("to") and prev.get("subject") \
+            and t - parse(prev["at"]) < dt.timedelta(days=cfg.get("draft_reuse_days", 14))
         if reuse:
             rec = dict(prev)
         else:
@@ -433,12 +460,29 @@ def run(w, state: dict, t: dt.datetime, sheet: Optional[dict]) -> list:
             payload = {"from": cfg["from"], "to": [rec["to"]], "subject": rec["subject"], "text": rec["body"],
                        "reply_to": cfg.get("reply_to") or cfg["from"]}
             try:
-                rec["message_id"] = w.mail(payload, idem(f"outreach:{site}"))
+                rec["message_id"] = w.mail(payload, idem(f"outreach:{site}:{rec['at']}"))
             except OutreachError as e:
-                rec["error"] = str(e)
+                if e.setup:
+                    notes.append(f"outreach: not sending ({e})")
+                    break
+                # the draft is kept, so a retry sends exactly the same email
+                rec.update(status="drafted", error=str(e), fails=rec.get("fails", 0) + 1)
+                if e.maybe_sent:
+                    rec["status"] = "unknown"  # never retried by itself: a person checks the Sent folder
+                elif rec["fails"] >= 3:
+                    rec["status"] = "failed"
+                else:
+                    rec["retry_after"] = iso(t + dt.timedelta(days=1))
                 notes.append(f"outreach: {domain}: not sent ({e})")
-                continue  # nothing recorded as sent: the next look tries again (Resend's idempotency key holds it to one)
+                if not w.dry:
+                    done[site] = rec
+                    w.save(state)
+                if rec["status"] != "drafted":
+                    post(w, act, key, rec, live, idem)
+                    append(w, cfg, t, rec, "Maybe sent (check)" if rec["status"] == "unknown" else "Failed")
+                continue
             rec.update(status="sent", sent_at=iso(t))
+            rec.pop("retry_after", None)
         else:
             rec["status"] = "drafted"
         today += 1
@@ -459,6 +503,13 @@ def notice(act: dict, rec: dict, live: bool) -> tuple:
                  f"Contact page: {rec['contact_page']}" if rec.get("contact_page") else "No contact page found either.",
                  "Someone can still ask by hand through the site."]
         return title, "\n".join(lines)
+    if rec["status"] in ("failed", "unknown"):
+        title = (f"Email to {rec['site']} ({rid}) may have gone out" if rec["status"] == "unknown"
+                 else f"Email to {rec['site']} ({rid}) could not be sent")
+        first = ("Resend did not answer, so it is not sent again by itself. Check the Sent folder of contact@trina.app."
+                 if rec["status"] == "unknown" else "Resend refused it 3 times; it is not tried again.")
+        return title, "\n".join([first, f"To: {rec.get('to')}", f"Last error: {rec.get('error')}",
+                                 f"Subject: {rec.get('subject')}"])
     if rec["status"] == "sent":
         title = f"Email sent to {rec['site']} ({rid})"
         head = [f"To: {rec['to']} · from contact@trina.app · replies come to that inbox"]
