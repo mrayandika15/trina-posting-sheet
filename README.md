@@ -131,10 +131,11 @@ After a **Get listed** card goes out, the watcher emails that site and asks it t
    the Trina AX team, signed by Dion; Treesoop is never named (the checker flags it). It has to read as written to
    that one site: it opens with a specific thing from their page, asks in one sentence, gives one line for Trina AX
    they can paste, and offers one named post about them on the Trina AX blog. Under 120 words, no blog numbers (we
-   have none). No PDF unless `attach` is true. Korean pages get Korean. A second pass humanizes it. Korean emails use Potenlab's own **korean-humanizer** skill in full (its
-   rewrite rules, `ai-tells.md`, the official-writing guide, and `humanize_lint.mjs --compare`, which also catches a
-   dropped number or date); it is read from the installed skill, so updates to it apply at once. English emails use
-   the rules in the module (korean-humanizer is Korean-only). One more pass runs if the checker still finds tells. The opt-out line and
+   have none). No PDF unless `attach` is true. Korean pages get Korean. Then it's written **community-humanizer's way** (its measured method from
+   `lib/prompts.mjs`, since the tool itself only reads Reddit and Clien): three drafts by someone typing between other
+   things, not selling, not rereading; a separate call picks the one that reads most like a person; no polishing
+   afterwards. The checker (English rules in the module; korean-humanizer's `humanize_lint.mjs --compare` for Korean,
+   whose AI-tell guide also goes into the Korean voice) passes over a picked draft that has tells. The opt-out line and
    the signature are added by code.
 3. **Send.** From `Trina AX <contact@trina.app>` through Resend (trina.app is verified there), replies to
    contact@trina.app. Key: `RESEND_API_KEY` in `~/.config/trina-launch/env`.

@@ -70,7 +70,12 @@ class W:
             return {"language": "en", "ai_company": ai, "offer": "feature on our blog" if ai else "post on the Trina AX blog",
                     "subject": "Adding Trina AX to your list",
                     "body": "Hi team,\nYour list of self-hosted assistants is useful. Could you add Trina AX?"}
-        return {"subject": prompt.split("\n", 1)[0].removeprefix("Subject: "), "body": prompt.split("\n\n", 1)[1]}
+        if "pick" in schema["properties"]:
+            return {"pick": 2}
+        # a voice draft: the first draft's subject and body, as given in the notes
+        draft = prompt.split("(say it your own way):\n", 1)[1].split("\n\nReply with", 1)[0]
+        subject, body = draft.split("\n", 1)
+        return {"subject": subject.removeprefix("Subject: "), "body": body}
 
     def send(self, title, text, link=None, thread=None, idem=None):
         if self.send_fail:
@@ -181,62 +186,75 @@ class Writing(unittest.TestCase):
         self.assertIn("hype or AI word", left)
         self.assertIn("more than one exclamation mark", left)
 
-    def test_second_humanize_pass_when_tells_are_left_and_footer_is_added(self):
+    def test_three_voice_drafts_then_a_pick_and_a_draft_with_tells_is_passed_over(self):
         calls = []
 
         def claude(system, prompt, schema):
-            calls.append(system[:20])
+            calls.append(prompt[:30])
             if "ai_company" in schema["properties"]:
-                return {"language": "en", "ai_company": False, "offer": "blog post", "subject": "Hello",
-                        "body": "I hope this email finds you well. Please add us."}
-            if "still finds" in prompt:
-                return {"subject": "Hello", "body": "Please add us to your list."}
-            return {"subject": "Hello", "body": "I hope this email finds you well. Please add us."}
+                return {"language": "en", "ai_company": False, "offer": "blog post", "detail": "their matrix",
+                        "blurb": "Trina AX: a line", "post_idea": "A post", "subject": "Hello",
+                        "body": "Hi Jonas,\nPlease add us."}
+            if "pick" in schema["properties"]:
+                self.assertIn("[3]", prompt)
+                self.assertIn("not an AI", prompt)
+                return {"pick": 1}
+            n = len(calls)
+            return ({"subject": "hello", "body": "I hope this email finds you well. Please add us."} if n == 2
+                    else {"subject": "your matrix", "body": f"Please add us, draft {n}."})
         cfg = watch.CFG["outreach"]
         mail = outreach.write_email(claude, cfg, {"title": "t", "domain": "d.io", "page_url": "", "why": "", "line": "",
                                                   "text": ""})
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 5)  # plan, three voice drafts, the pick
+        self.assertEqual(mail["voice"], {"drafts": 3, "picked": 1, "used": 2})
         self.assertEqual(mail["tells"], [])
-        self.assertTrue(mail["body"].startswith("Hi there,\n\nPlease add us to your list."))
+        self.assertTrue(mail["body"].startswith("Hi Jonas,\n\nPlease add us, draft 3."))
         self.assertIn("I won't follow up", mail["body"])
         self.assertTrue(mail["body"].endswith(cfg["signature"]))
 
-    def test_korean_humanize_uses_the_korean_humanizer_skill(self):
-        if not outreach.ko_skill():
-            self.skipTest("korean-humanizer is not installed here")
-        system = outreach.humanize_system("ko")
-        self.assertIn("### 3. Rewrite or write", system)           # SKILL.md's rewrite rules
-        self.assertIn("Proposals, decks, reports", system)          # references/proposal-official.md
-        self.assertGreater(len(system), 12000)                      # + references/ai-tells.md
-        self.assertEqual(outreach.humanize_system("en"), outreach.EN_HUMANIZE)
+    def test_voice_is_community_humanizers_persona(self):
+        en = outreach.voice_system(watch.CFG["outreach"], "en")
+        self.assertIn("you won't reread it", en)
+        self.assertIn("you're not selling anything", en)
+        self.assertIn("Never name Treesoop", en)
+        ko = outreach.voice_system(watch.CFG["outreach"], "ko")
+        self.assertIn("합쇼체", ko)
+        if outreach.ko_skill():
+            self.assertIn("### 3. Rewrite or write", ko)  # korean-humanizer's guide rides along for Korean
+
+    def test_all_drafts_flagged_keeps_the_pick_with_its_flags(self):
+        def claude(system, prompt, schema):
+            if "ai_company" in schema["properties"]:
+                return {"language": "en", "ai_company": False, "offer": "post", "subject": "s", "body": "Hi team,\nx"}
+            if "pick" in schema["properties"]:
+                return {"pick": 2}
+            return {"subject": "s", "body": "We leverage this — please add us."}
+        mail = outreach.write_email(claude, watch.CFG["outreach"], {"title": "t", "domain": "d.io", "page_url": "",
+                                                                    "why": "", "line": "", "text": ""})
+        self.assertEqual(mail["voice"]["used"], 2)
+        self.assertIn("em dash", mail["tells"])
 
     @unittest.skipUnless(outreach.ko_skill() and outreach.shutil.which("node"), "needs node and korean-humanizer")
-    def test_korean_checker_catches_tells_and_dropped_numbers_then_a_second_pass_fixes_them(self):
-        prompts = []
-        orig = "안녕하세요, Trina AX 팀입니다.\n2026년 12월 1일에 글을 읽었습니다. 목록에 Trina AX를 넣어 주실 수 있을까요?"
-
+    def test_korean_email_is_checked_by_korean_humanizer(self):
         def claude(system, prompt, schema):
-            prompts.append(prompt)
             if "ai_company" in schema["properties"]:
-                return {"language": "ko", "ai_company": False, "offer": "blog post", "subject": "Trina AX 소개 부탁드립니다",
-                        "body": orig}
-            if "still finds" in prompt:
-                return {"subject": "Trina AX 소개 부탁드립니다", "body": orig}
-            return {"subject": "Trina AX 소개 부탁드립니다",
-                    "body": "안녕하세요, Trina AX 팀입니다.\n글을 읽었습니다 — 목록에 넣어 주실 수 있을까요?"}
+                return {"language": "ko", "ai_company": False, "offer": "post", "subject": "목록 건",
+                        "body": "안녕하세요, Trina AX 팀입니다.\n목록에 넣어 주실 수 있을까요?"}
+            if "pick" in schema["properties"]:
+                return {"pick": 1}
+            self.assertIn("메모:", prompt)
+            return {"subject": "목록 건", "body": "글 잘 읽었습니다 — 목록에 넣어 주실 수 있을까요?"}
         mail = outreach.write_email(claude, watch.CFG["outreach"], {"title": "t", "domain": "d.kr", "page_url": "",
                                                                     "why": "", "line": "", "text": ""})
-        self.assertEqual(len(prompts), 3)
-        self.assertIn("em dash", prompts[2])
-        self.assertIn("numbers changed or dropped", prompts[2])
-        self.assertEqual(mail["tells"], [])
+        self.assertTrue(mail["tells"])  # the em dash, found by korean-humanizer's checker
+        self.assertTrue(mail["body"].startswith("안녕하세요, Trina AX 팀입니다."))
         self.assertIn("다시 연락드리지 않겠습니다", mail["body"])
 
     def test_korean_without_the_skill_is_flagged_not_silently_passed(self):
         with mock.patch.object(outreach, "KO_SKILL_DIRS", [Path("/nonexistent")]):
             self.assertIn("korean-humanizer checker not available", outreach.tells("제목", "본문", "ko"))
 
-    def test_greeting_survives_the_edit_pass(self):
+    def test_greeting_survives_the_voice_pass(self):
         def claude(system, prompt, schema):
             if "language" in schema["properties"]:
                 return {"language": "en", "ai_company": False, "detail": "d", "fit": "f", "blurb": "b",

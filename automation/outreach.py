@@ -6,8 +6,9 @@
 Each look (automation.watch) runs this after the cards. For each Get listed action whose card went out and whose
 Actions row is still "New", it:
   1. finds an address on that site (the page, the home page, contact/about pages); only one on the site's own domain;
-  2. has Claude write a short email with the offer that fits (config/brief.md, Outreach emails section), then a second pass
-     rewrites it to read like a person typed it, and a check catches the AI tells that are left;
+  2. has Claude read the page and plan a short email with the offer (config/brief.md, Outreach emails section), then
+     writes it community-humanizer's way: three drafts in the sender's own voice, a separate pick of the most human
+     one, no polishing; a check catches AI tells and passes over a draft that has them;
   3. sends it from contact@trina.app through Resend (outreach.send true), or, as a dry run (send false), sends nothing;
   4. replies in the card's thread in the AX Marketing room with what was (or would be) sent, and appends a row to the
      Outreach tab (append-only).
@@ -79,24 +80,21 @@ EN_TELLS = [
     (r"\b(partnership|opportunit(y|ies)|collaboration)\b", "pitch word"),
     (r"\bLooking forward to hearing from you\b", "stock sign-off"),
 ]
-EN_HUMANIZE = """You edit cold emails so they read like a busy person typed them, not an AI.
-Keep every fact, link, name, number, offer and the request exactly; add nothing new. Keep the greeting line.
-Keep the ready-to-paste entry for their page word for word, on its own lines. Plain text, no markdown.
-Write like one person typing a quick note to someone whose page they just read: short sentences, everyday words,
-contractions, first person singular, no jargon. Keep the opening about their page; cut any sentence that would fit an
-email to any other site, and any sentence that only sells. Shorter is better; never make it longer.
-Remove: em dashes (use commas or periods), "I hope this finds you well", "I wanted to reach out", "not just X but Y",
-hype words (delve, seamless, game-changer, revolutionary, supercharge, unlock, cutting-edge, leverage, elevate, synergy,
-win-win, robust, empower, streamline, landscape), "Furthermore/Moreover/Additionally", more than one exclamation mark,
-and any sign-off or signature (it is added later). Keep the subject short and plain, not clickbait."""
-KO_HUMANIZE_HEAD = """You are using the korean-humanizer skill below to rewrite one Korean business email so it reads as if a
-Korean person wrote it. Task: rewrite. Genre: a first email from one person to the people behind a page they read
-(formal, 합쇼체; follow the official-writing guide for register, not its headline or 개조식 rules). Keep the greeting
-line, every fact, link, name, number, offer and the request; add nothing new. Keep the ready-to-paste entry for their
-page word for word, on its own lines. Plain text, no markdown. It must read as written to this one site: cut any
-sentence that would fit an email to any other site. Leave out any sign-off or signature (it is added later). Return
-only the subject and body.
-"""
+# The voice pass follows community-humanizer (github.com/trina-app/community-humanizer, lib/prompts.mjs): its measured
+# persona (someone typing between other things, not trying hard, not selling, won't reread it), three drafts of
+# different kinds, a separate call that picks the one that reads most like a person, and no polishing afterwards
+# ("its measured advantage is that it isn't polished"). community-humanizer itself only reads Reddit and Clien, so
+# the email has no community to learn from; this is its method, applied to a one-to-one email.
+VOICE_KINDS = {
+    "en": ["very short: a few short lines and the line they can paste, nothing else",
+           "plain and direct, like a note to someone you've never met but whose page you liked",
+           "opens with a quick thought or question about their page, then the ask"],
+    "ko": ["아주 짧게: 짧은 몇 줄과 붙여 넣을 한 줄만",
+           "담백하고 직접적으로, 처음 연락하는 사람에게 쓰는 짧은 메일처럼",
+           "그 페이지에 대한 짧은 생각이나 질문으로 시작해서 부탁으로"],
+}
+PICK_SCHEMA = {"type": "object", "properties": {"pick": {"type": "integer", "description": "the number, from 1"}},
+               "required": ["pick"]}
 
 DRAFT_SCHEMA = {
     "type": "object",
@@ -401,10 +399,41 @@ def ko_skill_text() -> str:
     return "\n\n".join(parts)
 
 
-def humanize_system(lang: str) -> str:
+def voice_system(cfg: dict, lang: str) -> str:
+    """community-humanizer's persona (personaEn/personaKo and the post prompt), for one email to one site."""
+    who = cfg.get("sender_name") or "someone"
     if lang.startswith("ko"):
-        return KO_HUMANIZE_HEAD + "\n" + ko_skill_text()
-    return EN_HUMANIZE
+        tells_ref = ko_skill_text()
+        return (f"너는 Trina AX 팀의 {who}이고, 방금 읽은 페이지를 만든 사람들에게 다른 일 하다가 짧은 메일을 치는 중이야. "
+                "애써서 쓰지 않고, 뭘 팔려고 하지도 않아. 실제로 할 말만 평소 치는 대로 쓰고, 다시 읽지 않고 보내. 깔끔한 도입 "
+                "말고 그 페이지에 대해 먼저 떠오른 얘기부터 시작하고, 얘기마다 길이를 맞추지 마. 메모에 있는 것만 쓰고, 없는 "
+                "사실, 숫자, 사연은 절대 보태지 마. 처음 연락하는 메일이니 합쇼체로 공손하게 쓰되 딱딱한 공문처럼 쓰지 마. "
+                "인사, 부탁, 붙여 넣을 한 줄(글자 그대로, 따로 한 줄), 제안은 꼭 넣어. 맺음말, 서명은 쓰지 마(나중에 붙어). "
+                "줄표(—), 느낌표, 마크다운은 쓰지 마. Treesoop이나 트리숲은 절대 쓰지 마."
+                + (f"\n\n아래 korean-humanizer의 AI 티 목록에 있는 표현은 피해:\n{tells_ref}" if tells_ref else ""))
+    return (f"You're {who} on the Trina AX team, typing a short email to the people behind a page you just read, in "
+            "between other things. You don't try hard and you're not selling anything. Say what you'd actually say, typed "
+            "the way you'd type it, and you won't reread it. Start with whatever is on your mind about their page, not "
+            "with a neat setup, and don't make every point the same size. Use only what's in the notes; never add facts, "
+            "numbers or backstory. Keep the greeting, the ask, the line they can paste (word for word, on its own line) "
+            "and the offer. No wrap-up, no sign-off and no signature (added later). No em dashes, no exclamation marks, "
+            "no markdown, no \"I hope this finds you well\", no \"reach out\". Never name Treesoop. The subject is a "
+            "few lowercase words, like a person's.")
+
+
+def voice_prompt(kind: str, notes: str, lang: str) -> str:
+    if lang.startswith("ko"):
+        return f"{kind}(으)로 써.\n\n메모:\n{notes}\n\n제목과 메일 본문만 답해."
+    return f"Write it as {kind}.\n\nNotes:\n{notes}\n\nReply with the subject and the email body only."
+
+
+def pick_prompt(domain: str, drafts: list, lang: str) -> str:
+    """community-humanizer's replyPick, for emails."""
+    block = "\n\n".join(f"[{i + 1}] Subject: {d['subject']}\n{d['body']}" for i, d in enumerate(drafts))
+    if lang.startswith("ko"):
+        return f"{domain} 사람들에게 보낼 메일 {len(drafts)}개가 있어. 실제 사람이 쓴 것 같은, AI가 쓰지 않은 것 같은 메일 하나를 골라. 번호만 답해.\n\n{block}"
+    return (f"Here are {len(drafts)} emails to the people behind {domain}. Which one reads most like a real person typed "
+            f"it, not an AI? Answer with the number only.\n\n{block}")
 
 
 def attachment(cfg: dict, lang: str) -> Optional[Path]:
@@ -429,31 +458,57 @@ def footer(cfg: dict, lang: str) -> str:
 
 
 def write_email(claude: Callable, cfg: dict, ctx: dict) -> dict:
-    """Draft, humanize, check (one more pass if tells are left). Returns the email and what the checker still flags."""
+    """Read the page and plan the email (notes and a first draft), then community-humanizer's way: three drafts in the
+    sender's own voice, a separate pick of the most human one, no polishing. The checker runs on the pick; if it
+    flags something, the next draft that reads clean is used instead, else the pick goes with its flags."""
     prompt = (f"Page title: {ctx['title']}\nSite: {ctx['domain']}\nPage address: {ctx['page_url'] or '(hidden by Google)'}\n"
               f"Why it matters to us: {ctx['why']}\nWhat the watcher saw: {ctx['line']}\n\n"
               f"Text of the page (may be cut):\n{ctx['text'] or '(could not read the page)'}")
     d = claude(draft_system(cfg), prompt, DRAFT_SCHEMA)
     lang = (d.get("language") or "en").lower()
-    original = f"{d['subject']}\n{d['body']}"
-    edit = claude(humanize_system(lang), f"Subject: {d['subject']}\n\n{d['body']}", EDIT_SCHEMA)
-    left = tells(edit["subject"], edit["body"], lang, original)
-    if left:
-        edit = claude(humanize_system(lang), f"The checker still finds: {'; '.join(left)}. Fix them, keeping every "
-                      f"number and date of the original.\n\nOriginal:\n{original}\n\n"
-                      f"Subject: {edit['subject']}\n\n{edit['body']}", EDIT_SCHEMA)
-        left = tells(edit["subject"], edit["body"], lang, original)
-    body = edit["body"].strip()
     greet = re.compile(r"^(hi|hello|hey|dear|안녕)", re.I)
     first = d["body"].strip().splitlines()[0] if d["body"].strip() else ""
+    notes = "\n".join(x for x in [
+        f"Greeting: {first}" if greet.match(first) else "",
+        f"What you noticed on their page: {d.get('detail', '')}",
+        f"Where Trina AX would go on it: {d.get('fit', '')}",
+        f"The line they can paste, word for word: {d.get('blurb', '')}",
+        f"What you offer back: a post on the Trina AX blog (https://ax.trina.app/blog) called \"{d.get('post_idea', '')}\""
+        if d.get("post_idea") else f"What you offer back: {d.get('offer', '')}",
+        f"A first draft that has everything that must get across (say it your own way):\nSubject: {d['subject']}\n{d['body']}",
+    ] if x)
+    system = voice_system(cfg, lang)
+    kinds = VOICE_KINDS["ko" if lang.startswith("ko") else "en"]
+    drafts = []
+    for kind in kinds:
+        try:
+            drafts.append(claude(system, voice_prompt(kind, notes, lang), EDIT_SCHEMA))
+        except Exception:  # noqa: BLE001  (one failed draft is fine while another one came back)
+            continue
+    if not drafts:
+        drafts = [{"subject": d["subject"], "body": d["body"]}]
+    pick = 0
+    if len(drafts) > 1:
+        try:
+            pick = min(max(int(claude("You pick the email a person wrote.", pick_prompt(ctx["domain"], drafts, lang),
+                                      PICK_SCHEMA)["pick"]) - 1, 0), len(drafts) - 1)
+        except Exception:  # noqa: BLE001
+            pick = 0
+    original = f"{d['subject']}\n{d['body']}"
+    order = [pick] + [i for i in range(len(drafts)) if i != pick]
+    flags = {i: tells(drafts[i]["subject"], drafts[i]["body"], lang, original) for i in order}
+    chosen = next((i for i in order if not flags[i]), pick)
+    edit, left = drafts[chosen], flags[chosen]
+    body = edit["body"].strip()
     if greet.match(first) and not greet.match(body):
-        body = f"{first}\n\n{body}"  # the edit pass sometimes drops the greeting
+        body = f"{first}\n\n{body}"  # a draft can drop the greeting
     elif not greet.match(body):
         body = ("안녕하세요,\n\n" if lang.startswith("ko") else "Hi there,\n\n") + body  # never start cold
     return {"lang": lang, "ai_company": bool(d.get("ai_company")), "offer": _one_line(d.get("offer"), 80),
             "attached": bool(cfg.get("attach") and attachment(cfg, lang)),
             "detail": _one_line(d.get("detail"), 200), "post_idea": _one_line(d.get("post_idea"), 160),
-            "subject": _one_line(edit["subject"], 120), "body": f"{body}\n\n{footer(cfg, lang)}", "tells": left}
+            "subject": _one_line(edit["subject"], 120), "body": f"{body}\n\n{footer(cfg, lang)}", "tells": left,
+            "voice": {"drafts": len(drafts), "picked": pick + 1, "used": chosen + 1}}
 
 
 # ---------------------------------------------------------------- the step each look runs
