@@ -233,7 +233,9 @@ def pick_contact(emails: list, domain: str, other_domains: bool = False) -> str:
 
     def rank(e: str) -> tuple:
         local, _, d = e.partition("@")
-        return (base_domain(d) != base, PREFERRED.index(local) if local in PREFERRED else len(PREFERRED), ok.index(e))
+        personal = bool(re.search(r"[._-]", local))  # lauren.pan@ is one person's inbox; shop@ is the company's
+        return (base_domain(d) != base, PREFERRED.index(local) if local in PREFERRED else len(PREFERRED), personal,
+                ok.index(e))
     return sorted(ok, key=rank)[0]
 
 

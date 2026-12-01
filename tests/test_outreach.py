@@ -136,6 +136,7 @@ class Contacts(unittest.TestCase):
         emails = ["someone@gmail.com", "noreply@site.io", "privacy@site.io", "info@site.io", "partnerships@blog.site.io"]
         self.assertEqual(outreach.pick_contact(emails, "blog.site.io"), "partnerships@blog.site.io")
         self.assertEqual(outreach.pick_contact(["someone@gmail.com", "noreply@site.io"], "site.io"), "")
+        self.assertEqual(outreach.pick_contact(["lauren.pan@site.io", "shop@site.io"], "site.io"), "shop@site.io")
         self.assertEqual(outreach.pick_contact(["jane.doe@acme.com", "x@mail.site.io", "name@example.com"], "site.io",
                                                other_domains=True), "")
 
