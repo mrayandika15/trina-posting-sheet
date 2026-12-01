@@ -236,6 +236,12 @@ class Writing(unittest.TestCase):
         with mock.patch.object(outreach, "KO_SKILL_DIRS", [Path("/nonexistent")]):
             self.assertIn("korean-humanizer checker not available", outreach.tells("제목", "본문", "ko"))
 
+    def test_korean_email_gets_the_korean_pdf(self):
+        self.assertEqual(outreach.attachment(watch.CFG["outreach"], "ko").name, "trina-ax-onepager-ko.pdf")
+        self.assertIn("PDF로 첨부했습니다", outreach.footer(watch.CFG["outreach"], "ko"))
+        self.assertIsNone(outreach.attachment({**watch.CFG["outreach"], "attachments": {}}, "en"))
+        self.assertNotIn("attached", outreach.footer({**watch.CFG["outreach"], "attachments": {}}, "en"))
+
     def test_korean_footer(self):
         self.assertIn("다시 연락드리지 않겠습니다", outreach.footer(watch.CFG["outreach"], "ko"))
         self.assertIn("트리숲 Trina AX 팀", outreach.footer(watch.CFG["outreach"], "ko"))
@@ -284,6 +290,11 @@ class Run(Cfg):
         self.assertEqual(key, watch.idem(f"outreach:zimaspace.com:{state['outreach']['zimaspace.com']['at']}"))
         self.assertEqual(state["outreach"]["zimaspace.com"]["status"], "sent")
         self.assertEqual(w.cards[-1]["title"], "Email sent to zimaspace.com (A-017)")
+        att = payload["attachments"][0]
+        self.assertEqual(att["filename"], "Trina-AX-overview.pdf")
+        self.assertTrue(outreach.base64.b64decode(att["content"]).startswith(b"%PDF"))
+        self.assertIn("attached a one-page overview", payload["text"])
+        self.assertIn("Attachment: trina-ax-onepager-en.pdf", w.cards[-1]["text"])
         self.assertEqual(w.cards[-1]["thread"], w.cards[0]["thread"])
         outreach.run(w, state, at(3, 10), sheet)
         self.assertEqual(len(w.mails), 1)  # one email per site, ever

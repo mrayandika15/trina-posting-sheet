@@ -17,6 +17,7 @@ take over. RESEND_API_KEY is read from ~/.config/trina-launch/env and never prin
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import html as htmlmod
 import json
@@ -379,11 +380,23 @@ def humanize_system(lang: str) -> str:
     return EN_HUMANIZE
 
 
+def attachment(cfg: dict, lang: str) -> Optional[Path]:
+    """The one-page PDF for this language (docs/outreach/build_onepager.py makes them), or None if there is none."""
+    files = cfg.get("attachments") or {}
+    rel = files.get("ko" if lang.startswith("ko") else "en")
+    path = ROOT / rel if rel else None
+    return path if path and path.exists() else None
+
+
 def footer(cfg: dict, lang: str) -> str:
+    attached = ""
+    if attachment(cfg, lang):
+        attached = ("Trina AX 소개 자료 한 장을 PDF로 첨부했습니다.\n\n" if lang.startswith("ko")
+                    else "I've attached a one-page overview of Trina AX (PDF).\n\n")
     out = ("이 메일이 맞지 않으시면 \"no\"라고만 답장해 주세요. 다시 연락드리지 않겠습니다." if lang.startswith("ko")
            else "If this isn't a fit, just reply \"no\" and we won't email again.")
     sign = cfg.get("signature_ko") if lang.startswith("ko") and cfg.get("signature_ko") else cfg["signature"]
-    return f"{out}\n\n{sign}"
+    return f"{attached}{out}\n\n{sign}"
 
 
 def write_email(claude: Callable, cfg: dict, ctx: dict) -> dict:
@@ -494,6 +507,10 @@ def run(w, state: dict, t: dt.datetime, sheet: Optional[dict]) -> list:
         if live and not w.dry:
             payload = {"from": cfg["from"], "to": [rec["to"]], "subject": rec["subject"], "text": rec["body"],
                        "reply_to": cfg.get("reply_to") or cfg["from"]}
+            pdf = attachment(cfg, rec.get("lang") or "en")
+            if pdf:
+                payload["attachments"] = [{"filename": cfg.get("attachment_name", "Trina-AX-overview.pdf"),
+                                           "content": base64.b64encode(pdf.read_bytes()).decode()}]
             try:
                 rec["message_id"] = w.mail(payload, idem(f"outreach:{site}:{rec['at']}"))
             except OutreachError as e:
@@ -530,6 +547,11 @@ def run(w, state: dict, t: dt.datetime, sheet: Optional[dict]) -> list:
     return notes
 
 
+def watch_cfg() -> dict:
+    from automation.watch import CFG  # noqa: PLC0415
+    return CFG.get("outreach") or {}
+
+
 def notice(act: dict, rec: dict, live: bool) -> tuple:
     rid = act.get("id") or ""
     if rec["status"] == "no-contact":
@@ -551,7 +573,9 @@ def notice(act: dict, rec: dict, live: bool) -> tuple:
     else:
         title = f"Email draft for {rec['site']} ({rid}), not sent yet"
         head = [f"Would go to: {rec['to']} (dry run, nothing was emailed)"]
-    lines = head + [f"Offer: {rec['offer']}", f"Address found on: {rec['where']}", f"Subject: {rec['subject']}",
+    pdf = attachment(watch_cfg(), rec.get("lang") or "en")
+    lines = head + [f"Offer: {rec['offer']}", f"Address found on: {rec['where']}",
+                    f"Attachment: {pdf.name}" if pdf else "Attachment: none", f"Subject: {rec['subject']}",
                     "----", rec["body"]]
     if rec.get("tells"):
         lines.insert(3, "Humanizer still flags: " + ", ".join(rec["tells"]))
